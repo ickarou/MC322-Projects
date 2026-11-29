@@ -26,9 +26,7 @@ public class Configuracao implements PersistivelCSV {
     }
 
     public void setDiasAntecedenciaAviso(int dias) throws DadoInvalidoException {
-        if (dias < 0 || dias > 60) {
-            throw new DadoInvalidoException("A antecedência dos avisos deve ficar entre 0 e 60 dias.");
-        }
+        validarDias(dias);
         this.diasAntecedenciaAviso = dias;
     }
 
@@ -38,6 +36,29 @@ public class Configuracao implements PersistivelCSV {
 
     public double getMediaMinimaExame() {
         return mediaMinimaExame;
+    }
+
+    /**
+     * F41: médias mínimas. Abaixo de "exame" o aluno reprova direto; de "exame" (exclusive) até
+     * "aprovacao" (exclusive) fica de exame. Precisa valer 0 <= exame < aprovacao <= 10.
+     */
+    public void setMediasMinimas(double aprovacao, double exame) throws DadoInvalidoException {
+        validarMedias(aprovacao, exame);
+        this.mediaMinimaAprovacao = aprovacao;
+        this.mediaMinimaExame = exame;
+    }
+
+    /** Escrito com !(...) para que NaN também seja recusado. */
+    private static void validarMedias(double aprovacao, double exame) throws DadoInvalidoException {
+        if (!(exame >= 0 && exame < aprovacao && aprovacao <= 10)) {
+            throw new DadoInvalidoException("As médias precisam valer 0 ≤ exame < aprovação ≤ 10.");
+        }
+    }
+
+    private static void validarDias(int dias) throws DadoInvalidoException {
+        if (dias < 0 || dias > 60) {
+            throw new DadoInvalidoException("A antecedência dos avisos deve ficar entre 0 e 60 dias.");
+        }
     }
 
     public Path getDiretorioDados() {
@@ -61,8 +82,17 @@ public class Configuracao implements PersistivelCSV {
         return Csv.juntar(diasAntecedenciaAviso, mediaMinimaAprovacao, mediaMinimaExame, idSemestreAtivo);
     }
 
-    /** Usado pela persistência ao ler config.csv. */
+    /**
+     * Usado pela persistência ao ler config.csv. Valores inválidos (arquivo editado à mão, por exemplo)
+     * são recusados com IllegalArgumentException, e nada é alterado: a persistência avisa e fica com o padrão.
+     */
     public void restaurar(int dias, double aprovacao, double exame, String idAtivo) {
+        try {
+            validarDias(dias);
+            validarMedias(aprovacao, exame);
+        } catch (DadoInvalidoException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
         this.diasAntecedenciaAviso = dias;
         this.mediaMinimaAprovacao = aprovacao;
         this.mediaMinimaExame = exame;

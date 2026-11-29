@@ -39,10 +39,12 @@ public class EstudaiSistema {
     private Semestre semestreAtivo;
     private Configuracao configuracao = new Configuracao();
     private PastaBiblioteca bibliotecaRaiz;
-    private final List<Notificacao> notificacoes = new ArrayList<>();
+    /** Chaves das notificações que o usuário dispensou (gravadas em notificacoes_lidas.csv). */
     private final Set<String> chavesNotificacoesLidas = new LinkedHashSet<>();
     private EstrategiaOrdenacaoAtividade ordenadorAtividades = new OrdenacaoPorPrazo();
     private final PersistenciaCSV persistencia;
+    /** Só fica true depois que carregarDados leu os arquivos. Protege contra salvar por cima com dados vazios. */
+    private boolean dadosCarregados;
 
     public EstudaiSistema(PersistenciaCSV persistencia) {
         this.persistencia = persistencia;
@@ -52,18 +54,29 @@ public class EstudaiSistema {
     // =================================================================== arquivos
 
     /**
-     * F38: carrega tudo. Se algumas linhas estavam com problema, os dados válidos ficam carregados
-     * e a exceção lista o que foi pulado, para a interface avisar o usuário.
+     * F38: carrega tudo. Precisa ser chamado ao abrir o programa, antes de qualquer salvarDados.
+     *
+     * Se algumas linhas estavam com problema, os dados válidos ficam carregados e a exceção lista
+     * o que foi pulado, para a interface avisar o usuário (isDadosCarregados() fica true).
+     * Se um arquivo inteiro não pôde ser lido, nada muda na memória, isDadosCarregados() fica false
+     * e salvarDados recusa gravar, para não apagar os arquivos do usuário.
      */
     public void carregarDados() throws ArquivoCorrompidoException {
         persistencia.limparAvisos();
         persistencia.criarPastaEArquivosIniciais();
-        configuracao = persistencia.carregarConfiguracao();
+        // Lê tudo primeiro em variáveis locais: se algo falhar no meio, a memória não fica pela metade.
+        Configuracao cfgLida = persistencia.carregarConfiguracao();
+        List<Semestre> semestresLidos = persistencia.carregarSemestres();
+        Set<String> lidasLidas = persistencia.carregarNotificacoesLidas();
+        PastaBiblioteca bibliotecaLida = persistencia.carregarBiblioteca();
+
+        configuracao = cfgLida;
         semestres.clear();
-        semestres.addAll(persistencia.carregarSemestres());
+        semestres.addAll(semestresLidos);
         chavesNotificacoesLidas.clear();
-        chavesNotificacoesLidas.addAll(persistencia.carregarNotificacoesLidas());
-        bibliotecaRaiz = persistencia.carregarBiblioteca();
+        chavesNotificacoesLidas.addAll(lidasLidas);
+        bibliotecaRaiz = bibliotecaLida;
+        dadosCarregados = true;
         for (Semestre s : semestres) {
             for (Disciplina d : s.getDisciplinas()) {
                 d.setPastaDisciplina(pastaDa(s, d));
@@ -80,15 +93,18 @@ public class EstudaiSistema {
         } else if (semestreAtivo == null) {
             semestreAtivo = semestres.get(semestres.size() - 1);
         }
-        atualizarNotificacoes();
         if (!persistencia.getAvisos().isEmpty()) {
             throw new ArquivoCorrompidoException("Foram encontrados problemas nos arquivos de dados (o que estava certo foi carregado):\n- "
                     + String.join("\n- ", persistencia.getAvisos()));
         }
     }
 
-    /** F39 */
+    /** F39. Recusa gravar se os dados não foram carregados, para não substituir os arquivos por dados vazios. */
     public void salvarDados() throws ArquivoCorrompidoException {
+        if (!dadosCarregados) {
+            throw new ArquivoCorrompidoException("Os dados não foram carregados, então nada foi salvo, para não "
+                    + "apagar os seus arquivos. Resolva o problema indicado ao abrir o programa e abra de novo.");
+        }
         configuracao.setIdSemestreAtivo(semestreAtivo == null ? null : semestreAtivo.getId());
         persistencia.salvarTudo(semestres, configuracao, chavesNotificacoesLidas, bibliotecaRaiz);
     }
@@ -154,7 +170,6 @@ public class EstudaiSistema {
         if (semestres.isEmpty()) {
             criarSemestreInicialEmBranco();
         }
-        atualizarNotificacoes();
         if (aviso != null) {
             throw aviso;
         }
@@ -166,7 +181,6 @@ public class EstudaiSistema {
             throw new IllegalArgumentException("Semestre desconhecido.");
         }
         semestreAtivo = s;
-        atualizarNotificacoes();
     }
 
     /** F5: semestre "em branco" com valores padrão; o usuário completa depois pela F2. */
@@ -215,18 +229,15 @@ public class EstudaiSistema {
             }
             d.setPastaDisciplina(pastaDa(s, d));
         }
-        atualizarNotificacoes();
     }
 
     /** F9: tranca a disciplina, se ainda estiver no prazo de trancamento do semestre. */
     public void trancarDisciplina(Disciplina d) throws PrazoInvalidoException {
         d.trancar(LocalDate.now());
-        atualizarNotificacoes();
     }
 
     public void destrancarDisciplina(Disciplina d) throws ConflitoDeHorarioException {
         d.destrancar();
-        atualizarNotificacoes();
     }
 
     /** F28: situação da disciplina usando as médias mínimas configuradas (F41). */
@@ -252,7 +263,6 @@ public class EstudaiSistema {
                 aviso = e;
             }
         }
-        atualizarNotificacoes();
         if (aviso != null) {
             throw aviso;
         }
@@ -316,54 +326,50 @@ public class EstudaiSistema {
 
     // =================================================================== notificações
 
-    /** F42: gera de novo as notificações do semestre ativo, mantendo marcadas as já lidas. */
-    public void atualizarNotificacoes() {
-        atualizarNotificacoes(LocalDate.now(), LocalTime.now());
+    /**
+     * F42 e F43: notificações não dispensadas do semestre ativo, geradas na hora a partir dos dados
+     * (então refletem qualquer mudança, sem precisar "atualizar"). Ordem: por urgência (mais urgente
+     * primeiro) ou por data (mais antiga primeiro).
+     */
+    public List<Notificacao> listarNotificacoes(boolean porUrgencia) {
+        return listarNotificacoes(porUrgencia, LocalDate.now(), LocalTime.now());
     }
 
-    public void atualizarNotificacoes(LocalDate hoje, LocalTime agora) {
+    /** Igual ao anterior, numa data e hora escolhidas (útil para testes). */
+    public List<Notificacao> listarNotificacoes(boolean porUrgencia, LocalDate hoje, LocalTime agora) {
         Map<String, Notificacao> unicas = new LinkedHashMap<>();
         if (semestreAtivo != null) {
             for (Disciplina d : semestreAtivo.getDisciplinas()) {
                 for (Notificacao n : d.gerarNotificacoes(hoje, agora, configuracao.getDiasAntecedenciaAviso(),
                         configuracao.getMediaMinimaExame())) {
-                    if (chavesNotificacoesLidas.contains(n.getChaveUnica())) {
-                        n.marcarComoLida();
+                    if (!chavesNotificacoesLidas.contains(n.getChaveUnica())) {
+                        unicas.putIfAbsent(n.getChaveUnica(), n);
                     }
-                    unicas.putIfAbsent(n.getChaveUnica(), n);
                 }
             }
         }
-        notificacoes.clear();
-        notificacoes.addAll(unicas.values());
-    }
-
-    /** F43: por urgência (mais urgente primeiro) ou por data (mais próxima primeiro). */
-    public List<Notificacao> listarNotificacoes(boolean porUrgencia) {
-        List<Notificacao> lista = new ArrayList<>(notificacoes);
+        List<Notificacao> lista = new ArrayList<>(unicas.values());
         if (porUrgencia) {
             Collections.sort(lista);
         } else {
-            lista.sort(Comparator.comparing(Notificacao::getDataGeracao));
+            lista.sort(Comparator.comparing(Notificacao::getDataReferencia).thenComparing(Comparator.naturalOrder()));
         }
         return lista;
     }
 
     public int contarNotificacoesNaoLidas() {
-        return (int) notificacoes.stream().filter(n -> !n.isLida()).count();
+        return listarNotificacoes(true).size();
     }
 
-    /** F44: marca como lida e grava, para não voltar a aparecer. */
+    /** F44: dispensa a notificação e grava, para ela não voltar a aparecer. */
     public void dispensarNotificacao(Notificacao n) throws ArquivoCorrompidoException {
-        n.marcarComoLida();
         chavesNotificacoesLidas.add(n.getChaveUnica());
         salvarDados();
     }
 
-    /** F45 */
+    /** F45: dispensa todas as notificações que estão aparecendo agora. */
     public void limparTodasNotificacoes() throws ArquivoCorrompidoException {
-        for (Notificacao n : notificacoes) {
-            n.marcarComoLida();
+        for (Notificacao n : listarNotificacoes(true)) {
             chavesNotificacoesLidas.add(n.getChaveUnica());
         }
         salvarDados();
@@ -389,5 +395,10 @@ public class EstudaiSistema {
 
     public PersistenciaCSV getPersistencia() {
         return persistencia;
+    }
+
+    /** true se carregarDados leu os arquivos (mesmo que tenha pulado algumas linhas com problema). */
+    public boolean isDadosCarregados() {
+        return dadosCarregados;
     }
 }

@@ -134,21 +134,24 @@ public class PersistenciaCSV {
         List<String> lBib = new ArrayList<>();
         coletarMateriais(raiz, lBib);
 
-        gravar(CONFIG, List.of(cfg.toCSV()));
-        gravar(SEMESTRES, lSem);
-        gravar(DISCIPLINAS, lDisc);
-        gravar(REGRAS, lRegra);
-        gravar(HORARIOS, lHor);
-        gravar(FALTAS, lFal);
-        gravar(ATIVIDADES, lAtiv);
-        gravar(CHECKLIST, lChk);
-        gravar(BONUS, lBon);
         List<String> lLidas = new ArrayList<>();
         for (String k : lidas) {
             lLidas.add(Csv.juntar(k));
         }
-        gravar(LIDAS, lLidas);
-        gravar(BIBLIOTECA, lBib);
+
+        Map<String, List<String>> arquivos = new LinkedHashMap<>();
+        arquivos.put(CONFIG, List.of(cfg.toCSV()));
+        arquivos.put(SEMESTRES, lSem);
+        arquivos.put(DISCIPLINAS, lDisc);
+        arquivos.put(REGRAS, lRegra);
+        arquivos.put(HORARIOS, lHor);
+        arquivos.put(FALTAS, lFal);
+        arquivos.put(ATIVIDADES, lAtiv);
+        arquivos.put(CHECKLIST, lChk);
+        arquivos.put(BONUS, lBon);
+        arquivos.put(LIDAS, lLidas);
+        arquivos.put(BIBLIOTECA, lBib);
+        gravarTodos(arquivos);
     }
 
     private void coletarMateriais(PastaBiblioteca pasta, List<String> linhas) {
@@ -163,40 +166,77 @@ public class PersistenciaCSV {
         }
     }
 
-    /** Grava num arquivo temporário e depois troca: se algo falhar, o arquivo antigo continua inteiro. */
-    private void gravar(String nome, List<String> linhas) throws ArquivoCorrompidoException {
-        Path destino = diretorioBase.resolve(nome);
-        Path temp = diretorioBase.resolve(nome + ".tmp");
+    /**
+     * Grava em duas etapas: primeiro todos os arquivos temporários (.tmp) e, só se todos derem certo,
+     * troca os arquivos de verdade pelos novos. Assim, um problema na gravação (disco cheio, pasta sem
+     * permissão) não deixa uns arquivos novos e outros antigos, o que faria dados sumirem ao abrir de novo.
+     */
+    private void gravarTodos(Map<String, List<String>> arquivos) throws ArquivoCorrompidoException {
+        String atual = null;
         try {
             Files.createDirectories(diretorioBase);
-            Files.write(temp, linhas, StandardCharsets.UTF_8);
-            Files.move(temp, destino, StandardCopyOption.REPLACE_EXISTING);
+            for (Map.Entry<String, List<String>> e : arquivos.entrySet()) {
+                atual = e.getKey();
+                Files.write(diretorioBase.resolve(atual + ".tmp"), e.getValue(), StandardCharsets.UTF_8);
+            }
         } catch (IOException e) {
-            throw new ArquivoCorrompidoException("Não foi possível gravar " + nome + ": " + e.getMessage());
+            apagarTemporarios(arquivos.keySet());
+            throw new ArquivoCorrompidoException("Não foi possível gravar " + atual + " (" + e.getMessage()
+                    + "). Nada foi alterado: os seus dados continuam como estavam.");
+        }
+        try {
+            for (String nome : arquivos.keySet()) {
+                atual = nome;
+                Files.move(diretorioBase.resolve(nome + ".tmp"), diretorioBase.resolve(nome),
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            throw new ArquivoCorrompidoException("Não foi possível substituir " + atual + " (" + e.getMessage()
+                    + "). Se ele estiver aberto em outro programa (como o Excel), feche-o e salve de novo.");
+        }
+    }
+
+    private void apagarTemporarios(Iterable<String> nomes) {
+        for (String nome : nomes) {
+            try {
+                Files.deleteIfExists(diretorioBase.resolve(nome + ".tmp"));
+            } catch (IOException ignorada) {
+                // um .tmp que sobrou não atrapalha: ele é ignorado na leitura e sobrescrito na próxima gravação
+            }
         }
     }
 
     // =================================================================== leitura
 
     /** Uma linha lida, com o número dela no arquivo (para os avisos). */
-    private record Linha(int numero, String[] campos, String bruta) {
+    private record Linha(int numero, String[] campos) {
     }
 
+    /**
+     * Lê o arquivo como UTF-8. Se ele tiver sido salvo em outra codificação (o Excel faz isso no Windows),
+     * os caracteres que não são UTF-8 viram "�" em vez de impedir a leitura do arquivo inteiro, e fica um aviso.
+     */
     private List<Linha> ler(String nome) throws ArquivoCorrompidoException {
         Path f = diretorioBase.resolve(nome);
         List<Linha> linhas = new ArrayList<>();
         if (!Files.exists(f)) {
             return linhas;
         }
+        String conteudo;
         try {
-            List<String> todas = Files.readAllLines(f, StandardCharsets.UTF_8);
-            for (int i = 0; i < todas.size(); i++) {
-                if (!todas.get(i).isBlank()) {
-                    linhas.add(new Linha(i + 1, Csv.separar(todas.get(i)), todas.get(i)));
-                }
-            }
+            conteudo = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new ArquivoCorrompidoException("Não foi possível ler " + nome + ": " + e.getMessage());
+        }
+        if (conteudo.indexOf('\uFFFD') >= 0) {
+            avisos.add(nome + ": o arquivo não estava em UTF-8 (talvez tenha sido salvo pelo Excel). "
+                    + "Letras acentuadas podem ter virado \"�\".");
+        }
+        List<String> todas = conteudo.lines().toList();   // separa nas quebras de linha (\n ou \r\n)
+        for (int i = 0; i < todas.size(); i++) {
+            if (!todas.get(i).isBlank()) {
+                linhas.add(new Linha(i + 1, Csv.separar(todas.get(i))));
+            }
         }
         return linhas;
     }
@@ -444,7 +484,7 @@ public class PersistenciaCSV {
                 PastaBiblioteca pasta = raiz.resolverCaminho(l.campos()[0]);
                 MaterialBiblioteca m = fabrica.criarMaterialDeCSV(resto(l, 1), pasta.getCaminhoAtual());
                 pasta.adicionarMaterial(m);
-            } catch (ArquivoCorrompidoException e) {
+            } catch (ArquivoCorrompidoException | RuntimeException e) {
                 avisar(BIBLIOTECA, l, e.getMessage());
             }
         }

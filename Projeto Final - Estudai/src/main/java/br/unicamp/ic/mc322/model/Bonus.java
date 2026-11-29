@@ -14,7 +14,7 @@ public class Bonus implements PersistivelCSV {
     private final Avaliavel alvo;
 
     public Bonus(double valor, Avaliavel alvo) throws NotaInvalidaException {
-        if (valor <= 0 || valor > 10) {
+        if (!(valor > 0 && valor <= 10)) { //escrito assim para recusar NaN também
             throw new NotaInvalidaException("O bônus deve ser maior que 0 e no máximo 10.");
         }
         this.valor = valor;

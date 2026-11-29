@@ -340,7 +340,8 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
      * deve apontar para a prova substituída.
      */
     public void adicionarBonus(double valor, Avaliavel alvo) throws NotaInvalidaException {
-        if (alvo != null && !atividades.contains(alvo)) {
+        // Só uma AtividadeAvaliativa pode estar na lista de atividades; o instanceof deixa isso explícito.
+        if (alvo != null && !(alvo instanceof AtividadeAvaliativa av && atividades.contains(av))) {
             throw new NotaInvalidaException("O bônus precisa apontar para uma avaliação desta disciplina.");
         }
         if (alvo instanceof Prova p && p.isSubstitutiva()) {

@@ -18,10 +18,18 @@ public class HorarioAula implements PersistivelCSV, Comparable<HorarioAula> {
 
     public HorarioAula(DiaSemana dia, LocalTime ini, LocalTime fim, String sala) throws DadoInvalidoException {
         this.id = UUID.randomUUID().toString();
-        editarHorario(dia, ini, fim, sala);
+        aplicarHorario(dia, ini, fim, sala);
     }
 
+    /**
+     * Muda o horário sem conferir conflito com outras aulas. Para um horário que já está numa
+     * disciplina, use Disciplina.editarHorario, que confere.
+     */
     public void editarHorario(DiaSemana dia, LocalTime ini, LocalTime fim, String sala) throws DadoInvalidoException {
+        aplicarHorario(dia, ini, fim, sala);
+    }
+
+    private void aplicarHorario(DiaSemana dia, LocalTime ini, LocalTime fim, String sala) throws DadoInvalidoException {
         if (dia == null || ini == null || fim == null) {
             throw new DadoInvalidoException("Informe o dia, a hora de início e a hora de fim da aula.");
         }
