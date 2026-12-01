@@ -25,11 +25,39 @@ public class Semestre implements PersistivelCSV {
 
     public Semestre(int ano, int num, LocalDate ini, LocalDate fim, LocalDate limTranc) throws PrazoInvalidoException {
         this.id = UUID.randomUUID().toString();
-        editar(ano, num, ini, fim, limTranc);
+        aplicarDados(ano, num, ini, fim, limTranc);
     }
 
-    /** F2: editar os dados do semestre. */
+    /**
+     * F2: editar os dados do semestre. As novas datas precisam continuar cobrindo os prazos das
+     * atividades e as faltas já registradas. Para manter a pasta da biblioteca, use
+     * EstudaiSistema.editarSemestre, que também a renomeia.
+     */
     public void editar(int ano, int num, LocalDate ini, LocalDate fim, LocalDate limTranc) throws PrazoInvalidoException {
+        validarDatas(ini, fim, limTranc);
+        for (Disciplina d : disciplinas) {
+            for (Atividade a : d.getAtividades()) {
+                if (fora(a.getPrazo(), ini, fim)) {
+                    throw new PrazoInvalidoException("A atividade \"" + a.getTitulo() + "\" de " + d.getCodigo()
+                            + " tem prazo em " + a.getPrazo() + ", fora das novas datas. Mude o prazo antes.");
+                }
+            }
+            for (RegistroFalta f : d.getFaltas()) {
+                if (fora(f.getData(), ini, fim)) {
+                    throw new PrazoInvalidoException("Há uma falta de " + d.getCodigo() + " em " + f.getData()
+                            + ", fora das novas datas. Remova a falta antes.");
+                }
+            }
+        }
+        aplicarDados(ano, num, ini, fim, limTranc);
+    }
+
+    private static boolean fora(LocalDate data, LocalDate ini, LocalDate fim) {
+        return data.isBefore(ini) || data.isAfter(fim);
+    }
+
+    private void aplicarDados(int ano, int num, LocalDate ini, LocalDate fim, LocalDate limTranc)
+            throws PrazoInvalidoException {
         if (ano < 2000 || ano > 2100) {
             throw new PrazoInvalidoException("Ano do semestre inválido: " + ano + ".");
         }
@@ -44,7 +72,7 @@ public class Semestre implements PersistivelCSV {
         this.dataLimiteTrancamento = limTranc;
     }
 
-    public void validarDatas(LocalDate ini, LocalDate fim, LocalDate lim) throws PrazoInvalidoException {
+    public static void validarDatas(LocalDate ini, LocalDate fim, LocalDate lim) throws PrazoInvalidoException {
         if (ini == null || fim == null) {
             throw new PrazoInvalidoException("Informe as datas de início e de fim do semestre.");
         }
@@ -65,6 +93,9 @@ public class Semestre implements PersistivelCSV {
 
     /** Liga uma disciplina já criada (usado também ao carregar os arquivos). */
     public void adicionarDisciplina(Disciplina d) throws DadoInvalidoException {
+        if (d.getSemestre() != null) {
+            throw new DadoInvalidoException("A disciplina " + d.getCodigo() + " já pertence a um semestre.");
+        }
         if (buscarDisciplina(d.getCodigo()) != null) {
             throw new DadoInvalidoException("Já existe a disciplina " + d.getCodigo() + " neste semestre.");
         }
