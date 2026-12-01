@@ -47,6 +47,31 @@ class ParserDeFormulaTest {
     }
 
     @Test
+    void potenciaElevaAoQuadrado() throws Exception {
+        assertEquals(49.0, calcular("P1^2", Map.of("P1", 7.0)), 0.001);
+        assertEquals(3.0, calcular("9 ^ 0.5"), 0.001);   // expoente 0.5 = raiz quadrada
+    }
+
+    @Test
+    void potenciaTemPrecedenciaSobreMultiplicacao() throws Exception {
+        assertEquals(18.0, calcular("2 * 3^2"), 0.001);
+        assertEquals(36.0, calcular("(2 * 3)^2"), 0.001);
+        assertEquals(512.0, calcular("2^3^2"), 0.001);   // 2^(3^2), como na matemática
+    }
+
+    @Test
+    void potenciaSemResultadoLancaExcecaoNoCalculo() throws Exception {
+        Expressao e = parser.interpretar("(P1 - 5)^0.5");   // raiz de número negativo quando P1 < 5
+        assertEquals(1.0, e.avaliar(Map.of("P1", 6.0)), 0.001);
+        assertThrows(FormulaInvalidaException.class, () -> e.avaliar(Map.of("P1", 1.0)));
+    }
+
+    @Test
+    void potenciaIncompletaEhErroDeSintaxe() {
+        assertThrows(FormulaInvalidaException.class, () -> parser.interpretar("P1^"));
+    }
+
+    @Test
     void aceitaSinalDeMenosNaFrente() throws Exception {
         assertEquals(6.0, calcular("-4 + 10"), 0.001);
     }

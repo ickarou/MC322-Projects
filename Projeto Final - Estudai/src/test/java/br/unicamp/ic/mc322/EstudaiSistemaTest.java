@@ -5,7 +5,9 @@ import br.unicamp.ic.mc322.atividades.Leitura;
 import br.unicamp.ic.mc322.atividades.Prova;
 import br.unicamp.ic.mc322.exceptions.ArquivoCorrompidoException;
 import br.unicamp.ic.mc322.exceptions.DadoInvalidoException;
+import br.unicamp.ic.mc322.model.DiaSemana;
 import br.unicamp.ic.mc322.model.Disciplina;
+import br.unicamp.ic.mc322.model.HorarioAula;
 import br.unicamp.ic.mc322.model.Prioridade;
 import br.unicamp.ic.mc322.model.Semestre;
 import br.unicamp.ic.mc322.model.SituacaoDisciplina;
@@ -319,7 +321,8 @@ class EstudaiSistemaTest {
     void limparTodasDispensaTudo() throws Exception {
         Semestre s = carregarComSemestre();
         Disciplina poo = sistema.cadastrarDisciplina(s, "MC322", "POO", "Marcelo", 4);
-        // 12 faltas de 15 possíveis geram aviso de risco em qualquer data.
+        // 12 faltas de 15 possíveis geram aviso de risco em qualquer data. 01/09/2026 é terça, dia de aula.
+        poo.adicionarHorario(new HorarioAula(DiaSemana.TERCA, LocalTime.of(10, 0), LocalTime.of(12, 0), "CB01"));
         poo.registrarFalta(LocalDate.of(2026, 9, 1), 12);
         assertFalse(sistema.listarNotificacoes(true).isEmpty());
 

@@ -102,8 +102,15 @@ class RegrasMediaTest {
     // ------------------------------------------------------------------ exame e nota necessária
 
     @Test
-    void mediaComExameEhAMediaEntreOsDois() throws Exception {
-        assertEquals(5.5, new MediaAritmetica().calcularMediaFinalComExame(4, 7), 0.001);
+    void quemPassaNoExameFicaComAMediaDeAprovacao() throws Exception {
+        // (4 + 9) / 2 = 6,5, mas quem passa no exame fica com 5,0 (regra da Unicamp)
+        assertEquals(5.0, new MediaAritmetica().calcularMediaFinalComExame(4, 9, 5), 0.001);
+        assertEquals(6.0, new MediaPonderada().calcularMediaFinalComExame(4, 9, 6), 0.001);
+    }
+
+    @Test
+    void quemNaoPassaNoExameFicaComAMediaEntreOsDois() throws Exception {
+        assertEquals(4.0, new MediaAritmetica().calcularMediaFinalComExame(3, 5, 5), 0.001);
     }
 
     @Test

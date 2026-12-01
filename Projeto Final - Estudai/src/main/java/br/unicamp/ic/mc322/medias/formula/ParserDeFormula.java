@@ -1,3 +1,5 @@
+
+
 package br.unicamp.ic.mc322.medias.formula;
 
 import br.unicamp.ic.mc322.exceptions.FormulaInvalidaException;
@@ -9,10 +11,13 @@ import java.util.List;
  * Transforma o texto da fórmula numa árvore de Expressao (parser descendente recursivo).
  *
  * Gramática:
- *   soma    := produto (('+' | '-') produto)*
- *   produto := fator (('*' | '/') fator)*
- *   fator   := numero | sigla | funcao '(' soma (',' soma)* ')' | '(' soma ')' | '-' fator
+ *   soma     := produto (('+' | '-') produto)*
+ *   produto  := potencia (('*' | '/') potencia)*
+ *   potencia := fator ('^' potencia)?
+ *   fator    := numero | sigla | funcao '(' soma (',' soma)* ')' | '(' soma ')' | '-' fator
  *
+ * Cada nível da gramática é um método: como lerProduto chama lerPotencia, a potência é calculada antes
+ * da multiplicação (2 * P1^2 = 2 * (P1^2)), assim como a multiplicação vem antes da soma.
  * Casas decimais usam ponto (0.4); a vírgula separa os argumentos das funções.
  */
 public class ParserDeFormula {
@@ -69,7 +74,7 @@ public class ParserDeFormula {
     }
 
     private Expressao lerProduto() throws FormulaInvalidaException {
-        Expressao e = lerFator();
+        Expressao e = lerPotencia();
         while (true) {
             pularEspacos();
             char c = atual();
@@ -78,13 +83,24 @@ public class ParserDeFormula {
             }
             posicao++;
             int inicioDivisor = posicao;
-            Expressao direita = lerFator();
+            Expressao direita = lerPotencia();
             if (c == '/' && direita instanceof Numero n && n.getValor() == 0) {
                 posicao = inicioDivisor;
                 throw erro("divisão por zero");
             }
             e = new OperacaoBinaria(c, e, direita);
         }
+    }
+
+    /** P1^2 = P1 ao quadrado. 2^3^2 é lido como 2^(3^2), como na matemática. */
+    private Expressao lerPotencia() throws FormulaInvalidaException {
+        Expressao base = lerFator();
+        pularEspacos();
+        if (atual() != '^') {
+            return base;
+        }
+        posicao++;
+        return new OperacaoBinaria('^', base, lerPotencia());
     }
 
     private Expressao lerFator() throws FormulaInvalidaException {
@@ -174,3 +190,5 @@ public class ParserDeFormula {
         return new FormulaInvalidaException("Erro na fórmula (posição " + (posicao + 1) + "): " + motivo + ".");
     }
 }
+
+

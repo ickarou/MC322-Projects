@@ -26,6 +26,16 @@ class NotificacaoTest {
     }
 
     @Test
+    void avisosComAMesmaChaveSaoIguais() {
+        // Gerados em momentos diferentes, mas sobre a mesma atividade, prazo e faixa: é o mesmo aviso.
+        NotificacaoAtraso a = new NotificacaoAtraso("a", "Prova", "POO", PRAZO);
+        NotificacaoAtraso b = new NotificacaoAtraso("a", "Prova", "POO", PRAZO);
+        assertEquals(a, b);
+        assertEquals(a.hashCode(), b.hashCode());
+        assertNotEquals(a, new NotificacaoAtraso("b", "Lista", "POO", PRAZO));
+    }
+
+    @Test
     void mensagemDoPrazoProximo() {
         assertTrue(new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 0).gerarMensagem().contains("hoje"));
         assertTrue(new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 1).gerarMensagem().contains("amanhã"));

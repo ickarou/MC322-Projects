@@ -40,4 +40,10 @@ public class ItemChecklist implements PersistivelCSV {
     public String toCSV() {
         return Csv.juntar(descricao, concluido);
     }
+
+    /** Como o item aparece na tela: [x] para concluído, [ ] para pendente. */
+    @Override
+    public String toString() {
+        return (concluido ? "[x] " : "[  ] ") + descricao;
+    }
 }

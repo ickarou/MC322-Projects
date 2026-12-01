@@ -15,11 +15,14 @@ public interface RegraMedia {
     double calcularMedia(List<Avaliavel> avaliacoes, List<Bonus> bonus) throws FormulaInvalidaException;
 
     /**
-     * Padrão: média entre a média do semestre e a nota do exame.
+     * F29. Padrão (regra da Unicamp): média entre a média do semestre e a nota do exame; quem passa
+     * no exame fica com a média de aprovação (5,0), qualquer que seja a nota do exame.
+     * Ex.: média 4 e exame 9 → (4 + 9) ÷ 2 = 6,5, mas a média final é 5,0. Média 3 e exame 5 → 4,0 (reprovado).
      * Lança FormulaInvalidaException se uma fórmula de exame personalizada não puder ser calculada.
      */
-    default double calcularMediaFinalComExame(double media, double exame) throws FormulaInvalidaException {
-        return CalculoMedia.limitar((media + exame) / 2);
+    default double calcularMediaFinalComExame(double media, double exame, double mediaAprovacao)
+            throws FormulaInvalidaException {
+        return Math.min(mediaAprovacao, CalculoMedia.limitar((media + exame) / 2));
     }
 
     /**

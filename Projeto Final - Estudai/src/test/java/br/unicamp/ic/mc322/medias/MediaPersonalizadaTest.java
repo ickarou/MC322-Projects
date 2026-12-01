@@ -57,14 +57,22 @@ class MediaPersonalizadaTest {
     @Test
     void usaAFormulaDeExameQuandoInformada() throws Exception {
         MediaPersonalizada regra = new MediaPersonalizada("P1", "max(MEDIA, EXAME)", SIGLAS);
-        assertEquals(8.0, regra.calcularMediaFinalComExame(4, 8), 0.001);
+        assertEquals(8.0, regra.calcularMediaFinalComExame(4, 8, 5), 0.001);   // a fórmula do professor não é limitada a 5
         assertEquals("max(MEDIA, EXAME)", regra.getFormulaExame());
     }
 
     @Test
-    void semFormulaDeExameUsaAMediaEntreOsDois() throws Exception {
+    void semFormulaDeExameUsaARegraPadrao() throws Exception {
         MediaPersonalizada regra = new MediaPersonalizada("P1", null, SIGLAS);
-        assertEquals(6.0, regra.calcularMediaFinalComExame(4, 8), 0.001);
+        assertEquals(5.0, regra.calcularMediaFinalComExame(4, 8, 5), 0.001);   // passou: fica com 5
+        assertEquals(4.5, regra.calcularMediaFinalComExame(4, 5, 5), 0.001);   // não passou: (4 + 5) / 2
+    }
+
+    @Test
+    void formulaDeExameComMinimoReproduzARegraDaUnicamp() throws Exception {
+        MediaPersonalizada regra = new MediaPersonalizada("P1", "min(5, (MEDIA + EXAME) / 2)", SIGLAS);
+        assertEquals(5.0, regra.calcularMediaFinalComExame(4, 10, 5), 0.001);
+        assertEquals(4.0, regra.calcularMediaFinalComExame(3, 5, 5), 0.001);
     }
 
     @Test

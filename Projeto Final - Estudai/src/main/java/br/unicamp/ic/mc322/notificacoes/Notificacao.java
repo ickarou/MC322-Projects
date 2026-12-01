@@ -60,6 +60,20 @@ public abstract class Notificacao implements Comparable<Notificacao>, Persistive
         return c != 0 ? c : dataReferencia.compareTo(outra.dataReferencia);
     }
 
+    /**
+     * Duas notificações com a mesma chave são o mesmo aviso. Como os avisos são gerados de novo a cada
+     * atualização, isso permite reconhecer o aviso "de antes" (por exemplo, para manter a seleção na tela).
+     */
+    @Override
+    public boolean equals(Object outro) {
+        return outro instanceof Notificacao n && chaveUnica.equals(n.chaveUnica);
+    }
+
+    @Override
+    public int hashCode() {
+        return chaveUnica.hashCode();
+    }
+
     /** Só a chave é gravada (na lista das dispensadas). */
     @Override
     public String toCSV() {

@@ -163,6 +163,7 @@ class DisciplinaTest {
 
     @Test
     void statusDeFaltasMudaConformeAsFaltasAumentam() throws Exception {
+        disciplina.adicionarHorario(new HorarioAula(DiaSemana.TERCA, LocalTime.of(10, 0), LocalTime.of(12, 0), "CB01"));
         assertEquals(StatusFaltas.OK, disciplina.obterStatusFaltas());
 
         disciplina.registrarFalta(LocalDate.of(2026, 9, 1), 12);   // 12 >= 75% de 15
@@ -173,6 +174,27 @@ class DisciplinaTest {
         assertEquals(StatusFaltas.REPROVADO_POR_FALTA, disciplina.obterStatusFaltas());
         assertEquals(0, disciplina.calcularFaltasRestantes());
         assertEquals(SituacaoDisciplina.REPROVADO_POR_FALTA, disciplina.obterSituacaoAtual());
+    }
+
+    @Test
+    void faltaSoPodeSerRegistradaEmDiaDeAula() throws Exception {
+        disciplina.adicionarHorario(new HorarioAula(DiaSemana.TERCA, LocalTime.of(10, 0), LocalTime.of(12, 0), "CB01"));
+        disciplina.adicionarHorario(new HorarioAula(DiaSemana.QUINTA, LocalTime.of(10, 0), LocalTime.of(12, 0), "CB01"));
+        assertEquals("Terça e Quinta", disciplina.descreverDiasDeAula());
+
+        DadoInvalidoException e = assertThrows(DadoInvalidoException.class,
+                () -> disciplina.registrarFalta(LocalDate.of(2026, 9, 2), 2));   // quarta-feira
+        assertTrue(e.getMessage().contains("Terça e Quinta"));
+        assertTrue(disciplina.getFaltas().isEmpty());
+
+        disciplina.registrarFalta(LocalDate.of(2026, 9, 3), 2);   // quinta-feira
+        assertEquals(2, disciplina.calcularTotalFaltasUsadas());
+    }
+
+    @Test
+    void semHorariosNaoDaParaRegistrarFalta() {
+        assertThrows(DadoInvalidoException.class, () -> disciplina.registrarFalta(LocalDate.of(2026, 9, 1), 2));
+        assertFalse(disciplina.temAulaNoDia(DiaSemana.TERCA));
     }
 
     // ------------------------------------------------------------------ médias (Strategy)
@@ -252,9 +274,17 @@ class DisciplinaTest {
         disciplina.cadastrarProva("Prova 1", prazo, Prioridade.MEDIA, "P1", 100, "").lancarNota(4);
         assertEquals(SituacaoDisciplina.EM_EXAME, disciplina.obterSituacaoAtual());
 
-        disciplina.lancarNotaExame(7);   // (4 + 7) / 2 = 5,5
-        assertEquals(5.5, disciplina.calcularMediaFinal(), 0.001);
+        disciplina.lancarNotaExame(7);   // (4 + 7) / 2 = 5,5: passou no exame, fica com 5,0
+        assertEquals(5.0, disciplina.calcularMediaFinal(), 0.001);
         assertEquals(SituacaoDisciplina.APROVADO, disciplina.obterSituacaoAtual());
+    }
+
+    @Test
+    void notaBaixaNoExameReprova() throws Exception {
+        disciplina.cadastrarProva("Prova 1", prazo, Prioridade.MEDIA, "P1", 100, "").lancarNota(4);
+        disciplina.lancarNotaExame(3);   // (4 + 3) / 2 = 3,5
+        assertEquals(3.5, disciplina.calcularMediaFinal(), 0.001);
+        assertEquals(SituacaoDisciplina.REPROVADO, disciplina.obterSituacaoAtual());
     }
 
     @Test

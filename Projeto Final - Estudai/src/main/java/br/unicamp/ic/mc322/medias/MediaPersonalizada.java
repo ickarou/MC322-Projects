@@ -82,11 +82,15 @@ public final class MediaPersonalizada implements RegraMedia {
         return CalculoMedia.aplicarBonusFinal(media, bonus);
     }
 
-    /** Sem fórmula de exame, usa a regra padrão. Com fórmula, um erro de cálculo é avisado em vez de ignorado. */
+    /**
+     * Sem fórmula de exame, usa a regra padrão. Com fórmula, vale o que o professor definiu (a média final
+     * não é limitada à média de aprovação), e um erro de cálculo é avisado em vez de ignorado.
+     */
     @Override
-    public double calcularMediaFinalComExame(double media, double exame) throws FormulaInvalidaException {
+    public double calcularMediaFinalComExame(double media, double exame, double mediaAprovacao)
+            throws FormulaInvalidaException {
         if (arvoreExame == null) {
-            return RegraMedia.super.calcularMediaFinalComExame(media, exame);
+            return RegraMedia.super.calcularMediaFinalComExame(media, exame, mediaAprovacao);
         }
         return CalculoMedia.limitar(arvoreExame.avaliar(Map.of(VAR_MEDIA, media, VAR_EXAME, exame)));
     }

@@ -1,3 +1,5 @@
+
+
 package br.unicamp.ic.mc322.model;
 
 import br.unicamp.ic.mc322.atividades.Atividade;
@@ -288,17 +290,54 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
 
     // ------------------------------------------------------------------ faltas
 
-    /** F32: a data precisa estar dentro do semestre. */
+    /** F32: a data precisa estar dentro do semestre e cair num dia da semana em que a disciplina tem aula. */
     public RegistroFalta registrarFalta(LocalDate data, int numAulas) throws DadoInvalidoException {
         if (semestre != null && data != null && !semestre.contem(data)) {
             throw new DadoInvalidoException("A data da falta está fora do semestre.");
+        }
+        if (data != null) {
+            DiaSemana dia = DiaSemana.de(data.getDayOfWeek());
+            if (horarios.isEmpty()) {
+                throw new DadoInvalidoException("Cadastre os horários de aula de " + codigo + " antes de registrar faltas.");
+            }
+            if (!temAulaNoDia(dia)) {
+                throw new DadoInvalidoException(codigo + " não tem aula nesse dia (" + (dia == null ? "Domingo" : dia.getNome())
+                        + "). Dias de aula: " + descreverDiasDeAula() + ".");
+            }
         }
         RegistroFalta f = new RegistroFalta(data, numAulas);
         faltas.add(f);
         return f;
     }
 
-    /** Usado pela persistência. */
+    /** Verdadeiro se a disciplina tem aula nesse dia da semana (dia null = domingo, que nunca tem). */
+    public boolean temAulaNoDia(DiaSemana dia) {
+        for (HorarioAula h : horarios) {
+            if (h.getDiaSemana() == dia) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Os dias de aula em texto, na ordem da semana. Ex.: "Terça e Quinta". */
+    public String descreverDiasDeAula() {
+        List<String> nomes = new ArrayList<>();
+        for (DiaSemana d : DiaSemana.values()) {
+            if (temAulaNoDia(d)) {
+                nomes.add(d.getNome());
+            }
+        }
+        if (nomes.isEmpty()) {
+            return "nenhum horário cadastrado";
+        }
+        if (nomes.size() == 1) {
+            return nomes.get(0);
+        }
+        return String.join(", ", nomes.subList(0, nomes.size() - 1)) + " e " + nomes.get(nomes.size() - 1);
+    }
+
+    /** Usado pela persistência (faltas já gravadas não são conferidas de novo). */
     public void adicionarFalta(RegistroFalta f) {
         faltas.add(f);
     }
@@ -409,7 +448,7 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
             if (!(a instanceof AtividadeAvaliativa av) || isSubstitutiva(av)) {
                 continue;
             }
-            Prova sub = substitutaDe(av);
+            Prova sub = buscarSubstitutivaDe(av);
             if (sub != null && sub.possuiNotaLancada()) {
                 lista.add(new NotaSimulada(av.getSigla(), av.getPeso(), sub.getNota()));
             } else {
@@ -419,7 +458,8 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
         return lista;
     }
 
-    private Prova substitutaDe(AtividadeAvaliativa av) {
+    /** A prova substitutiva de "av", ou null se ela não tiver substitutiva. */
+    public Prova buscarSubstitutivaDe(AtividadeAvaliativa av) {
         for (Atividade a : atividades) {
             if (a instanceof Prova p && p.isSubstitutiva() && p.getProvaSubstituida() == av) {
                 return p;
@@ -442,7 +482,7 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
         return regraMedia.calcularMedia(obterAvaliacoesParaMedia(), bonus);
     }
 
-    /** Média final: se o aluno ficou de exame e a nota do exame foi lançada, aplica a regra de exame. */
+    /** F29. Média final: se o aluno ficou de exame e a nota do exame foi lançada, aplica a regra de exame. */
     public double calcularMediaFinal() throws FormulaInvalidaException {
         return calcularMediaFinal(Configuracao.MEDIA_APROVACAO_PADRAO, Configuracao.MEDIA_EXAME_PADRAO);
     }
@@ -450,7 +490,7 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
     public double calcularMediaFinal(double minAprovacao, double minExame) throws FormulaInvalidaException {
         double media = calcularMediaAtual();
         if (notaExame != null && media > minExame && media < minAprovacao) {
-            return regraMedia.calcularMediaFinalComExame(media, notaExame);
+            return regraMedia.calcularMediaFinalComExame(media, notaExame, minAprovacao);
         }
         return media;
     }
@@ -522,7 +562,7 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
                 return SituacaoDisciplina.EM_EXAME;
             }
             try {
-                double comExame = regraMedia.calcularMediaFinalComExame(media, notaExame);
+                double comExame = regraMedia.calcularMediaFinalComExame(media, notaExame, minAprovacao);
                 return comExame >= minAprovacao ? SituacaoDisciplina.APROVADO : SituacaoDisciplina.REPROVADO;
             } catch (FormulaInvalidaException e) {
                 return SituacaoDisciplina.FORMULA_INVALIDA;
@@ -650,3 +690,5 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
         return codigo + " – " + nome;
     }
 }
+
+

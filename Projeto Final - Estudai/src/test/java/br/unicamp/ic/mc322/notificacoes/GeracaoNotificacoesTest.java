@@ -30,6 +30,13 @@ class GeracaoNotificacoesTest {
         disciplina = semestre.cadastrarDisciplina("MC322", "POO", "Marcelo", 4);
     }
 
+    /** 16 horas-aula de falta (o limite é 15), em terças-feiras, que são dias de aula da disciplina. */
+    private void faltarAlemDoLimite() throws Exception {
+        disciplina.adicionarHorario(new HorarioAula(DiaSemana.TERCA, LocalTime.of(10, 0), LocalTime.of(12, 0), "CB01"));
+        disciplina.registrarFalta(LocalDate.of(2026, 8, 25), 12);
+        disciplina.registrarFalta(LocalDate.of(2026, 9, 1), 4);
+    }
+
     private long contar(List<Notificacao> lista, Class<? extends Notificacao> tipo) {
         return lista.stream().filter(tipo::isInstance).count();
     }
@@ -60,8 +67,7 @@ class GeracaoNotificacoesTest {
 
     @Test
     void muitasFaltasGeramRiscoESugestaoDeTrancamento() throws Exception {
-        disciplina.registrarFalta(LocalDate.of(2026, 8, 31), 12);
-        disciplina.registrarFalta(LocalDate.of(2026, 9, 2), 4);   // 16 > limite de 15
+        faltarAlemDoLimite();
 
         List<Notificacao> lista = disciplina.gerarNotificacoes(HOJE, LocalTime.NOON, 3);
 
@@ -71,8 +77,7 @@ class GeracaoNotificacoesTest {
 
     @Test
     void depoisDoLimiteNaoSugereTrancamento() throws Exception {
-        disciplina.registrarFalta(LocalDate.of(2026, 8, 31), 12);
-        disciplina.registrarFalta(LocalDate.of(2026, 9, 2), 4);
+        faltarAlemDoLimite();
 
         List<Notificacao> lista = disciplina.gerarNotificacoes(LocalDate.of(2026, 10, 5), LocalTime.NOON, 3);
 
@@ -81,7 +86,7 @@ class GeracaoNotificacoesTest {
 
     @Test
     void disciplinaTrancadaNaoGeraNotificacoes() throws Exception {
-        disciplina.registrarFalta(LocalDate.of(2026, 8, 31), 12);
+        faltarAlemDoLimite();
         disciplina.trancar(HOJE);
 
         assertTrue(disciplina.gerarNotificacoes(HOJE, LocalTime.NOON, 3).isEmpty());

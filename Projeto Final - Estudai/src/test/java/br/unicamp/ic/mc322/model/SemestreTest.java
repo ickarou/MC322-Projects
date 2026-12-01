@@ -177,6 +177,8 @@ class SemestreTest {
     @Test
     void faltaPrecisaEstarDentroDoSemestre() throws Exception {
         Disciplina poo = semestre.cadastrarDisciplina("MC322", "POO", "Marcelo", 4);
+        poo.adicionarHorario(new HorarioAula(DiaSemana.TERCA, LocalTime.of(10, 0), LocalTime.of(12, 0), "CB01"));
+        // 05/01/2027 é terça (dia de aula), mas fica depois do fim do semestre
         assertThrows(DadoInvalidoException.class, () -> poo.registrarFalta(LocalDate.of(2027, 1, 5), 2));
         assertTrue(poo.getFaltas().isEmpty());
     }

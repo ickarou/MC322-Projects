@@ -38,5 +38,10 @@ public class Bonus implements PersistivelCSV {
     public String toCSV() {
         return Csv.juntar(valor, alvo == null ? "" : alvo.getSigla());
     }
-}
 
+    /** Como o bônus aparece na tela, ex.: "+0,50 em P1" ou "+0,50 na nota final". */
+    @Override
+    public String toString() {
+        return String.format("+%.2f ", valor) + (alvo == null ? "na nota final" : "em " + alvo.getSigla());
+    }
+}

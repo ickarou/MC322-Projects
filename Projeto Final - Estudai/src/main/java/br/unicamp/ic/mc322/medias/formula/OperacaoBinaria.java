@@ -1,3 +1,5 @@
+
+
 package br.unicamp.ic.mc322.medias.formula;
 
 import br.unicamp.ic.mc322.exceptions.FormulaInvalidaException;
@@ -6,14 +8,14 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Nó composto: uma operação (+, -, *, /) entre duas expressões filhas. */
+/** Nó composto: uma operação (+, -, *, / ou ^) entre duas expressões filhas. */
 public class OperacaoBinaria extends Expressao {
     private final char operador;
     private final Expressao esquerda;
     private final Expressao direita;
 
     public OperacaoBinaria(char op, Expressao esq, Expressao dir) {
-        if ("+-*/".indexOf(op) < 0) {
+        if ("+-*/^".indexOf(op) < 0) {
             throw new IllegalArgumentException("Operador desconhecido: " + op);
         }
         this.operador = op;
@@ -32,6 +34,8 @@ public class OperacaoBinaria extends Expressao {
                 return a - b;
             case '*':
                 return a * b;
+            case '^':
+                return potencia(a, b);
             default:
                 if (b == 0) {
                     // 0/0 vale 0: em fórmulas como 2*P*T/(P+T), as notas ainda não lançadas valem 0
@@ -43,6 +47,16 @@ public class OperacaoBinaria extends Expressao {
                 }
                 return a / b;
         }
+    }
+
+    /** Math.pow devolve NaN ou infinito em casos sem resultado, como (-4)^0.5 ou 0^-1: aqui isso vira erro. */
+    private static double potencia(double base, double expoente) throws FormulaInvalidaException {
+        double resultado = Math.pow(base, expoente);
+        if (Double.isNaN(resultado) || Double.isInfinite(resultado)) {
+            throw new FormulaInvalidaException("A fórmula tem uma potência que não pode ser calculada"
+                    + " (raiz de número negativo ou zero elevado a expoente negativo).");
+        }
+        return resultado;
     }
 
     @Override
@@ -57,3 +71,5 @@ public class OperacaoBinaria extends Expressao {
         return "(" + esquerda + " " + operador + " " + direita + ")";
     }
 }
+
+
