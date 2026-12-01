@@ -68,12 +68,34 @@ class PastaBibliotecaTest {
     @Test
     void removerSubpastaApagaOsArquivos() throws Exception {
         PastaBiblioteca disc = raiz.criarSubpasta("MC322");
-        disc.adicionarMaterial(pdf, "LIVRO", "POO");
+        disc.adicionarMaterial(pdf, TipoMaterial.LIVRO, "POO");
 
         raiz.removerSubpasta(disc);
 
         assertFalse(Files.exists(disc.getCaminhoAtual()));
         assertNull(raiz.abrirSubpasta("MC322"));
+    }
+
+    @Test
+    void renomearSubpastaLevaOsPdfsJunto() throws Exception {
+        PastaBiblioteca antiga = raiz.criarSubpasta("MC322");
+        MaterialBiblioteca m = antiga.adicionarMaterial(pdf, TipoMaterial.APOSTILA, "Aula");
+
+        PastaBiblioteca nova = raiz.renomearSubpasta(antiga, "MC323");
+
+        assertEquals("MC323", nova.getNome());
+        assertNull(raiz.abrirSubpasta("MC322"));
+        assertFalse(Files.exists(antiga.getCaminhoAtual()));
+        assertTrue(nova.getMateriais().contains(m));
+        assertTrue(Files.exists(m.getCaminhoArquivoCopia()));
+        assertEquals(nova.getCaminhoAtual(), m.getCaminhoArquivoCopia().getParent());
+    }
+
+    @Test
+    void renomearPastaDeOutroLugarEhRecusado() {
+        PastaBiblioteca sem = raiz.criarSubpasta("2026");
+        PastaBiblioteca disc = sem.criarSubpasta("MC322");
+        assertThrows(IllegalArgumentException.class, () -> raiz.renomearSubpasta(disc, "X"));
     }
 
     // ------------------------------------------------------------------ materiais
@@ -82,7 +104,7 @@ class PastaBibliotecaTest {
     void adicionarMaterialCopiaOPdfParaAPasta() throws Exception {
         PastaBiblioteca disc = raiz.criarSubpasta("MC322");
 
-        MaterialBiblioteca m = disc.adicionarMaterial(pdf, "livro", "Java");
+        MaterialBiblioteca m = disc.adicionarMaterial(pdf, TipoMaterial.LIVRO, "Java");
 
         assertInstanceOf(Livro.class, m);
         assertTrue(Files.exists(m.getCaminhoArquivoCopia()));
@@ -92,42 +114,48 @@ class PastaBibliotecaTest {
     }
 
     @Test
+    void criaOMaterialDoTipoPedido() throws Exception {
+        assertInstanceOf(Apostila.class, raiz.adicionarMaterial(pdf, TipoMaterial.APOSTILA, "A"));
+        assertInstanceOf(ListaExercicios.class, raiz.adicionarMaterial(pdf, TipoMaterial.LISTA, "L"));
+    }
+
+    @Test
     void mesmoArquivoDuasVezesGanhaNomeDiferente() throws Exception {
-        MaterialBiblioteca a = raiz.adicionarMaterial(pdf, "APOSTILA", "A");
-        MaterialBiblioteca b = raiz.adicionarMaterial(pdf, "APOSTILA", "B");
+        MaterialBiblioteca a = raiz.adicionarMaterial(pdf, TipoMaterial.APOSTILA, "A");
+        MaterialBiblioteca b = raiz.adicionarMaterial(pdf, TipoMaterial.APOSTILA, "B");
 
         assertNotEquals(a.getCaminhoArquivoCopia(), b.getCaminhoArquivoCopia());
         assertEquals("aula (2).pdf", b.getCaminhoArquivoCopia().getFileName().toString());
     }
 
     @Test
-    void tipoDesconhecidoNaoDeixaCopiaPerdida() {
-        assertThrows(ArquivoPdfInvalidoException.class, () -> raiz.adicionarMaterial(pdf, "REVISTA", "X"));
+    void semTipoNaoAdicionaNemCopia() {
+        assertThrows(ArquivoPdfInvalidoException.class, () -> raiz.adicionarMaterial(pdf, null, "X"));
         assertTrue(raiz.getMateriais().isEmpty());
         assertFalse(Files.exists(raiz.getCaminhoAtual().resolve("aula.pdf")));
     }
 
     @Test
     void arquivoQueNaoEhPdfEhRecusado() throws Exception {
-        Path falso = Files.writeString(tmp.resolve("falso.pdf"), "texto qualquer");
-        assertThrows(ArquivoPdfInvalidoException.class, () -> raiz.adicionarMaterial(falso, "LIVRO", "X"));
+        Path doc = Files.writeString(tmp.resolve("trabalho.docx"), "texto qualquer");
+        assertThrows(ArquivoPdfInvalidoException.class, () -> raiz.adicionarMaterial(doc, TipoMaterial.LIVRO, "X"));
         assertTrue(raiz.getMateriais().isEmpty());
     }
 
     @Test
     void listarMateriaisComFiltroDeTipo() throws Exception {
-        raiz.adicionarMaterial(pdf, "LIVRO", "L");
-        raiz.adicionarMaterial(pdf, "LISTA", "E1");
-        raiz.adicionarMaterial(pdf, "LISTA", "E2");
+        raiz.adicionarMaterial(pdf, TipoMaterial.LIVRO, "L");
+        raiz.adicionarMaterial(pdf, TipoMaterial.LISTA, "E1");
+        raiz.adicionarMaterial(pdf, TipoMaterial.LISTA, "E2");
 
         assertEquals(3, raiz.listarMateriais(null).size());
-        assertEquals(2, raiz.listarMateriais("lista").size());
-        assertEquals(0, raiz.listarMateriais("APOSTILA").size());
+        assertEquals(2, raiz.listarMateriais(TipoMaterial.LISTA).size());
+        assertEquals(0, raiz.listarMateriais(TipoMaterial.APOSTILA).size());
     }
 
     @Test
     void removerMaterialApagaACopia() throws Exception {
-        MaterialBiblioteca m = raiz.adicionarMaterial(pdf, "LIVRO", "L");
+        MaterialBiblioteca m = raiz.adicionarMaterial(pdf, TipoMaterial.LIVRO, "L");
 
         raiz.removerMaterial(m);
 

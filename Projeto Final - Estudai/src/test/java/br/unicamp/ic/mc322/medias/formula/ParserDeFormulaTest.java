@@ -124,8 +124,26 @@ class ParserDeFormulaTest {
     }
 
     @Test
-    void divisaoPorZeroLancaExcecao() {
-        assertThrows(FormulaInvalidaException.class, () -> calcular("5 / 0"));
+    void divisaoPorZeroEscritaNaFormulaEhRecusadaAoInterpretar() {
+        assertThrows(FormulaInvalidaException.class, () -> parser.interpretar("P1 / 0"));
+    }
+
+    @Test
+    void divisaoPorZeroNoCalculoLancaExcecao() throws Exception {
+        Expressao e = parser.interpretar("P1 / P2");
+        assertThrows(FormulaInvalidaException.class, () -> e.avaliar(Map.of("P1", 5.0, "P2", 0.0)));
+        assertEquals(0.0, e.avaliar(Map.of("P1", 0.0, "P2", 0.0)), 0.001);   // 0/0 vale 0
+    }
+
+    @Test
+    void virgulaDecimalEhRecusada() {
+        assertThrows(FormulaInvalidaException.class, () -> parser.interpretar("0,4 * P1"));
+        assertThrows(FormulaInvalidaException.class, () -> parser.interpretar("P1, P2"));
+    }
+
+    @Test
+    void virgulaComEspacoSeparaArgumentos() throws Exception {
+        assertEquals(2.0, calcular("max(1, 2)"), 0.001);
     }
 
     // ------------------------------------------------------------------ nós montados à mão

@@ -131,17 +131,21 @@ class FabricaEntidadesCSVTest {
 
     // ------------------------------------------------------------------ materiais
 
+    /** Pasta onde o material "está": o caminho da cópia é montado a partir dela. */
+    private static final Path PASTA = Path.of("dados", "biblioteca", "MC322");
+
     @Test
     void recriaMaterialDaBiblioteca() throws Exception {
-        Livro original = new Livro("Java", Path.of("java.pdf"), "Deitel", 10);
+        Livro original = new Livro("Java", Path.of("antiga", "java.pdf"), "Deitel", 10);
         original.setCaminhoArquivoOriginal(Path.of("original.pdf"));
 
-        MaterialBiblioteca lido = fabrica.criarMaterialDeCSV(original.toCSV());
+        MaterialBiblioteca lido = fabrica.criarMaterialDeCSV(original.toCSV(), PASTA);
 
         Livro l = assertInstanceOf(Livro.class, lido);
         assertEquals(original.getId(), l.getId());
         assertEquals("Deitel", l.getAutor());
         assertEquals(10, l.getEdicao());
+        assertEquals(PASTA.resolve("java.pdf"), l.getCaminhoArquivoCopia());
         assertEquals(Path.of("original.pdf"), l.getCaminhoArquivoOriginal());
         assertEquals(original.getDataAdicao(), l.getDataAdicao());
     }
@@ -149,13 +153,13 @@ class FabricaEntidadesCSVTest {
     @Test
     void recriaApostila() throws Exception {
         Apostila original = new Apostila("Apostila", Path.of("a.pdf"), "Herança");
-        Apostila a = assertInstanceOf(Apostila.class, fabrica.criarMaterialDeCSV(original.toCSV()));
+        Apostila a = assertInstanceOf(Apostila.class, fabrica.criarMaterialDeCSV(original.toCSV(), PASTA));
         assertEquals("Herança", a.getTopicoReferencia());
     }
 
     @Test
     void tipoDeMaterialDesconhecidoLancaArquivoCorrompido() {
         String linha = "id1;REVISTA;Titulo;a.pdf;;2026-10-15;x";
-        assertThrows(ArquivoCorrompidoException.class, () -> fabrica.criarMaterialDeCSV(linha));
+        assertThrows(ArquivoCorrompidoException.class, () -> fabrica.criarMaterialDeCSV(linha, PASTA));
     }
 }

@@ -82,7 +82,7 @@ class GeracaoNotificacoesTest {
     @Test
     void disciplinaTrancadaNaoGeraNotificacoes() throws Exception {
         disciplina.registrarFalta(LocalDate.of(2026, 8, 31), 12);
-        disciplina.trancar(HOJE, LocalDate.of(2026, 9, 30));
+        disciplina.trancar(HOJE);
 
         assertTrue(disciplina.gerarNotificacoes(HOJE, LocalTime.NOON, 3).isEmpty());
     }

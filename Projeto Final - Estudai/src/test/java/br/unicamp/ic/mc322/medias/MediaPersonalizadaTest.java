@@ -73,6 +73,30 @@ class MediaPersonalizadaTest {
     }
 
     @Test
+    void formulaDeExamePrecisaUsarOExame() {
+        assertThrows(FormulaInvalidaException.class, () -> new MediaPersonalizada("P1", "MEDIA * 1", SIGLAS));
+    }
+
+    @Test
+    void formulaPrecisaUsarAlgumaAvaliacao() {
+        assertThrows(FormulaInvalidaException.class, () -> new MediaPersonalizada("2 + 3", null, SIGLAS));
+    }
+
+    @Test
+    void zeroDivididoPorZeroValeZero() throws Exception {
+        // Fórmula tipo média harmônica: sem notas lançadas, 0/0 deve dar 0 e não erro.
+        MediaPersonalizada regra = new MediaPersonalizada("2 * P1 * P2 / (P1 + P2)", null, SIGLAS);
+        assertEquals(0.0, regra.calcularMedia(notas(0, 0, 0), List.of()), 0.001);
+    }
+
+    @Test
+    void sabeQuaisSiglasAFormulaUsa() throws Exception {
+        MediaPersonalizada regra = new MediaPersonalizada("(P1 + T1) / 2", null, SIGLAS);
+        assertTrue(regra.usaSigla("p1"));
+        assertFalse(regra.usaSigla("P2"));
+    }
+
+    @Test
     void calculaNotaNecessariaComFormula() throws Exception {
         MediaPersonalizada regra = new MediaPersonalizada("(P1 + P2) / 2", null, Set.of("P1", "P2"));
         List<Avaliavel> avaliacoes = List.of(new NotaSimulada("P1", 0, 3.0), new NotaSimulada("P2", 0, null));

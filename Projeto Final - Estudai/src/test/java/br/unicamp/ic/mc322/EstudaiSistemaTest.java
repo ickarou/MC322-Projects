@@ -8,6 +8,7 @@ import br.unicamp.ic.mc322.exceptions.DadoInvalidoException;
 import br.unicamp.ic.mc322.model.Disciplina;
 import br.unicamp.ic.mc322.model.Prioridade;
 import br.unicamp.ic.mc322.model.Semestre;
+import br.unicamp.ic.mc322.model.SituacaoDisciplina;
 import br.unicamp.ic.mc322.notificacoes.Notificacao;
 import br.unicamp.ic.mc322.ordenacao.OrdenacaoPorPrioridade;
 import br.unicamp.ic.mc322.persistencia.PersistenciaCSV;
@@ -44,6 +45,19 @@ class EstudaiSistemaTest {
         sistema = new EstudaiSistema(new PersistenciaCSV(dir));
     }
 
+    /**
+     * Abre o sistema como na primeira execução (cria um semestre em branco), cadastra o semestre
+     * 2026/4, deixa ele ativo e tira o semestre em branco. Necessário antes de salvar.
+     */
+    private Semestre carregarComSemestre() throws Exception {
+        sistema.carregarDados();
+        Semestre emBranco = sistema.getSemestreAtivo();
+        Semestre s = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, LocalDate.of(2026, 9, 30));
+        sistema.alternarSemestreAtivo(s);
+        sistema.removerSemestre(emBranco);
+        return s;
+    }
+
     private EstudaiSistema reabrir() throws ArquivoCorrompidoException {
         EstudaiSistema novo = new EstudaiSistema(new PersistenciaCSV(dir));
         novo.carregarDados();
@@ -56,9 +70,28 @@ class EstudaiSistemaTest {
     void primeiraExecucaoCriaUmSemestreEmBranco() throws Exception {
         sistema.carregarDados();
 
+        assertTrue(sistema.isDadosCarregados());
         assertEquals(1, sistema.getSemestres().size());
         assertNotNull(sistema.getSemestreAtivo());
         assertTrue(Files.exists(dir.resolve("semestres.csv")));
+    }
+
+    @Test
+    void naoSalvaSemTerCarregadoAntes() throws Exception {
+        sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
+
+        assertThrows(ArquivoCorrompidoException.class, sistema::salvarDados);
+        assertFalse(Files.exists(dir.resolve("semestres.csv")), "nada foi gravado");
+    }
+
+    @Test
+    void arquivoIlegivelNaoApagaOsDadosAoSalvar() throws Exception {
+        // semestres.csv é uma pasta: a leitura falha por completo.
+        Files.createDirectories(dir.resolve("semestres.csv"));
+
+        assertThrows(ArquivoCorrompidoException.class, sistema::carregarDados);
+        assertFalse(sistema.isDadosCarregados());
+        assertThrows(ArquivoCorrompidoException.class, sistema::salvarDados);
     }
 
     // ------------------------------------------------------------------ semestres
@@ -103,6 +136,17 @@ class EstudaiSistemaTest {
         assertNotSame(s, sistema.getSemestreAtivo());
     }
 
+    @Test
+    void editarSemestreRenomeiaAPastaDaBiblioteca() throws Exception {
+        Semestre s = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
+        String rotuloAntigo = s.getRotulo();
+
+        sistema.editarSemestre(s, 2026, 5, INICIO, FIM, null);
+
+        assertNull(sistema.getBibliotecaRaiz().abrirSubpasta(rotuloAntigo));
+        assertNotNull(sistema.getBibliotecaRaiz().abrirSubpasta(s.getRotulo()));
+    }
+
     // ------------------------------------------------------------------ disciplinas e atividades
 
     @Test
@@ -115,6 +159,19 @@ class EstudaiSistemaTest {
     }
 
     @Test
+    void editarCodigoDaDisciplinaRenomeiaAPasta() throws Exception {
+        Semestre s = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
+        Disciplina d = sistema.cadastrarDisciplina(s, "MC322", "POO", "Marcelo", 4);
+        Path pastaAntiga = d.getPastaDisciplina().getCaminhoAtual();
+
+        sistema.editarDisciplina(d, "MC323", "POO", "Marcelo", 4);
+
+        assertEquals("MC323", d.getPastaDisciplina().getNome());
+        assertTrue(Files.isDirectory(d.getPastaDisciplina().getCaminhoAtual()));
+        assertFalse(Files.exists(pastaAntiga));
+    }
+
+    @Test
     void removerDisciplinaApagaAPasta() throws Exception {
         Semestre s = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
         Disciplina d = sistema.cadastrarDisciplina(s, "MC322", "POO", "Marcelo", 4);
@@ -124,6 +181,20 @@ class EstudaiSistemaTest {
 
         assertNull(s.buscarDisciplina("MC322"));
         assertFalse(Files.exists(pasta));
+    }
+
+    @Test
+    void situacaoUsaAsMediasConfiguradas() throws Exception {
+        Semestre s = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
+        Disciplina d = sistema.cadastrarDisciplina(s, "MC322", "POO", "Marcelo", 4);
+        Prova p1 = new Prova("Prova 1", LocalDate.of(2026, 10, 1), Prioridade.MEDIA, d, "P1", 100, "");
+        d.adicionarAtividade(p1);
+        p1.lancarNota(6);
+        assertEquals(SituacaoDisciplina.APROVADO, sistema.obterSituacao(d));   // padrão: aprova com 5
+
+        sistema.getConfiguracao().setMediasMinimas(7.0, 3.0);
+
+        assertEquals(SituacaoDisciplina.EM_EXAME, sistema.obterSituacao(d));
     }
 
     @Test
@@ -153,7 +224,7 @@ class EstudaiSistemaTest {
         Semestre s = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, LocalDate.of(2026, 9, 30));
         Disciplina poo = sistema.cadastrarDisciplina(s, "MC322", "POO", "Marcelo", 4);
         poo.adicionarAtividade(new Leitura("Cap. 1", LocalDate.of(2026, 10, 1), Prioridade.MEDIA, poo, 10, 0));
-        poo.trancar(LocalDate.of(2026, 9, 1), s.getDataLimiteTrancamento());
+        poo.trancar(LocalDate.of(2026, 9, 1));
 
         List<Atividade> semTrancadas = sistema.listarAtividadesSemestreAtivo(false);
         List<Atividade> comTrancadas = sistema.listarAtividadesSemestreAtivo(true);
@@ -171,10 +242,10 @@ class EstudaiSistemaTest {
 
     @Test
     void dadosSalvosVoltamAoReabrir() throws Exception {
+        Semestre quarto = carregarComSemestre();
         sistema.cadastrarSemestre(2026, 3, LocalDate.of(2026, 2, 1), LocalDate.of(2026, 7, 1), null);
-        Semestre quarto = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
         sistema.cadastrarDisciplina(quarto, "MC322", "POO", "Marcelo", 4);
-        sistema.alternarSemestreAtivo(quarto);
+        sistema.getConfiguracao().setDiasAntecedenciaAviso(7);
         sistema.salvarDados();
 
         EstudaiSistema reaberto = reabrir();
@@ -182,11 +253,12 @@ class EstudaiSistemaTest {
         assertEquals(2, reaberto.getSemestres().size());
         assertEquals(quarto.getId(), reaberto.getSemestreAtivo().getId());
         assertNotNull(reaberto.getSemestreAtivo().buscarDisciplina("MC322"));
+        assertEquals(7, reaberto.getConfiguracao().getDiasAntecedenciaAviso());
     }
 
     @Test
     void carregarSubstituiOEstadoEmVezDeDuplicar() throws Exception {
-        sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
+        carregarComSemestre();
         sistema.salvarDados();
 
         sistema.carregarDados();
@@ -197,7 +269,7 @@ class EstudaiSistemaTest {
 
     @Test
     void arquivoComLinhaRuimAvisaMasCarregaOQueDa() throws Exception {
-        sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
+        carregarComSemestre();
         sistema.salvarDados();
         Files.writeString(dir.resolve("semestres.csv"), "linha;estragada" + System.lineSeparator(),
                 StandardCharsets.UTF_8, StandardOpenOption.APPEND);
@@ -207,6 +279,7 @@ class EstudaiSistemaTest {
 
         assertTrue(e.getMessage().contains("semestres.csv"));
         assertEquals(1, novo.getSemestres().size());
+        assertTrue(novo.isDadosCarregados(), "o que estava certo foi carregado e pode ser salvo");
     }
 
     // ------------------------------------------------------------------ notificações
@@ -214,29 +287,41 @@ class EstudaiSistemaTest {
     @Test
     void dispensarNotificacaoFicaGravado() throws Exception {
         LocalDate hoje = LocalDate.of(2026, 9, 28);
-        Semestre s = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
+        Semestre s = carregarComSemestre();
         Disciplina poo = sistema.cadastrarDisciplina(s, "MC322", "POO", "Marcelo", 4);
         poo.adicionarAtividade(new Leitura("Cap. 1", hoje.plusDays(1), Prioridade.MEDIA, poo, 10, 0));
         poo.adicionarAtividade(new Leitura("Cap. 2", hoje.plusDays(2), Prioridade.MEDIA, poo, 10, 0));
-        sistema.atualizarNotificacoes(hoje, LocalTime.NOON);
-        assertEquals(2, sistema.contarNotificacoesNaoLidas());
+        List<Notificacao> antes = sistema.listarNotificacoes(true, hoje, LocalTime.NOON);
+        assertEquals(2, antes.size());
 
-        Notificacao primeira = sistema.listarNotificacoes(true).get(0);
-        sistema.dispensarNotificacao(primeira);
-        assertEquals(1, sistema.contarNotificacoesNaoLidas());
+        sistema.dispensarNotificacao(antes.get(0));
+        assertEquals(1, sistema.listarNotificacoes(true, hoje, LocalTime.NOON).size());
 
         EstudaiSistema reaberto = reabrir();
-        reaberto.atualizarNotificacoes(hoje, LocalTime.NOON);
-        assertEquals(1, reaberto.contarNotificacoesNaoLidas());
+        assertEquals(1, reaberto.listarNotificacoes(true, hoje, LocalTime.NOON).size());
     }
 
     @Test
-    void limparTodasMarcaTudoComoLido() throws Exception {
+    void notificacoesRefletemAsMudancasNaHora() throws Exception {
         LocalDate hoje = LocalDate.of(2026, 9, 28);
         Semestre s = sistema.cadastrarSemestre(2026, 4, INICIO, FIM, null);
         Disciplina poo = sistema.cadastrarDisciplina(s, "MC322", "POO", "Marcelo", 4);
-        poo.adicionarAtividade(new Leitura("Cap. 1", hoje.minusDays(3), Prioridade.MEDIA, poo, 10, 0));
-        sistema.atualizarNotificacoes(hoje, LocalTime.NOON);
+        Leitura leitura = new Leitura("Cap. 1", hoje.plusDays(1), Prioridade.MEDIA, poo, 10, 0);
+        poo.adicionarAtividade(leitura);
+        assertEquals(1, sistema.listarNotificacoes(true, hoje, LocalTime.NOON).size());
+
+        leitura.concluir();
+
+        assertTrue(sistema.listarNotificacoes(true, hoje, LocalTime.NOON).isEmpty());
+    }
+
+    @Test
+    void limparTodasDispensaTudo() throws Exception {
+        Semestre s = carregarComSemestre();
+        Disciplina poo = sistema.cadastrarDisciplina(s, "MC322", "POO", "Marcelo", 4);
+        // 12 faltas de 15 possíveis geram aviso de risco em qualquer data.
+        poo.registrarFalta(LocalDate.of(2026, 9, 1), 12);
+        assertFalse(sistema.listarNotificacoes(true).isEmpty());
 
         sistema.limparTodasNotificacoes();
 

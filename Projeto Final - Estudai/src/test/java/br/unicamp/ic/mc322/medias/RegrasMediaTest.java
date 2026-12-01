@@ -76,7 +76,7 @@ class RegrasMediaTest {
     // ------------------------------------------------------------------ exame e nota necessária
 
     @Test
-    void mediaComExameEhAMediaEntreOsDois() {
+    void mediaComExameEhAMediaEntreOsDois() throws Exception {
         assertEquals(5.5, new MediaAritmetica().calcularMediaFinalComExame(4, 7), 0.001);
     }
 
@@ -101,11 +101,23 @@ class RegrasMediaTest {
         assertEquals(Double.POSITIVE_INFINITY, necessaria);
     }
 
+    /** CalculoMedia é visível só no pacote medias, que é o pacote deste teste. */
     @Test
     void limitarMantemONumeroEntreZeroEDez() {
-        assertEquals(10.0, RegraMedia.limitar(12), 0.001);
-        assertEquals(0.0, RegraMedia.limitar(-1), 0.001);
-        assertEquals(7.5, RegraMedia.limitar(7.5), 0.001);
+        assertEquals(10.0, CalculoMedia.limitar(12), 0.001);
+        assertEquals(0.0, CalculoMedia.limitar(-1), 0.001);
+        assertEquals(7.5, CalculoMedia.limitar(7.5), 0.001);
+    }
+
+    @Test
+    void regrasSaoUsadasPelaInterface() throws Exception {
+        // Strategy: o mesmo código calcula com qualquer regra.
+        List<Avaliavel> notas = List.of(nota("P1", 20, 10.0), nota("P2", 80, 5.0));
+        RegraMedia aritmetica = new MediaAritmetica();
+        RegraMedia ponderada = new MediaPonderada();
+
+        assertEquals(7.5, aritmetica.calcularMedia(notas, SEM_BONUS), 0.001);
+        assertEquals(6.0, ponderada.calcularMedia(notas, SEM_BONUS), 0.001);
     }
 
     @Test

@@ -112,7 +112,7 @@ class SemestreTest {
     void disciplinaTrancadaSaiDaGrade() throws Exception {
         Disciplina poo = semestre.cadastrarDisciplina("MC322", "POO", "Marcelo", 4);
         poo.adicionarHorario(new HorarioAula(DiaSemana.SEXTA, LocalTime.of(8, 0), LocalTime.of(10, 0), ""));
-        poo.trancar(LocalDate.of(2026, 9, 1), LIMITE);
+        poo.trancar(LocalDate.of(2026, 9, 1));
 
         assertTrue(semestre.obterGradeSemanal().isEmpty());
     }
@@ -153,6 +153,25 @@ class SemestreTest {
         Disciplina poo = semestre.cadastrarDisciplina("MC322", "POO", "Marcelo", 4);
         assertThrows(PrazoInvalidoException.class,
                 () -> new Leitura("Cap. 1", LocalDate.of(2027, 2, 1), Prioridade.MEDIA, poo, 10, 0));
+    }
+
+    @Test
+    void editarDatasNaoPodeDeixarAtividadeDeFora() throws Exception {
+        Disciplina poo = semestre.cadastrarDisciplina("MC322", "POO", "Marcelo", 4);
+        poo.adicionarAtividade(new Leitura("Cap. 1", LocalDate.of(2026, 12, 10), Prioridade.MEDIA, poo, 10, 0));
+
+        // O novo fim (30/11) deixaria o prazo de 10/12 fora do semestre.
+        assertThrows(PrazoInvalidoException.class,
+                () -> semestre.editar(2026, 4, INICIO, LocalDate.of(2026, 11, 30), LIMITE));
+        assertEquals(FIM, semestre.getDataFim());
+    }
+
+    @Test
+    void disciplinaNaoPodeEstarEmDoisSemestres() throws Exception {
+        Disciplina poo = semestre.cadastrarDisciplina("MC322", "POO", "Marcelo", 4);
+        Semestre outro = new Semestre(2027, 5, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 7, 1), null);
+
+        assertThrows(DadoInvalidoException.class, () -> outro.adicionarDisciplina(poo));
     }
 
     @Test

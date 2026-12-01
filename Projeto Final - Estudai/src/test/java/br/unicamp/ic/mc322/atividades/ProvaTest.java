@@ -51,6 +51,15 @@ class ProvaTest {
     }
 
     @Test
+    void siglaSoAceitaLetrasNumerosESublinhado() throws Exception {
+        assertThrows(DadoInvalidoException.class,
+                () -> new Prova("Prova", PRAZO, Prioridade.MEDIA, disciplina, "P-1", 10, ""));
+        assertThrows(DadoInvalidoException.class,
+                () -> new Prova("Prova", PRAZO, Prioridade.MEDIA, disciplina, "Éxame", 10, ""));
+        assertEquals("LISTA_3", new Prova("Prova", PRAZO, Prioridade.MEDIA, disciplina, "Lista_3", 10, "").getSigla());
+    }
+
+    @Test
     void recusaPesoForaDoIntervalo() {
         assertThrows(NotaInvalidaException.class,
                 () -> new Prova("Prova", PRAZO, Prioridade.MEDIA, disciplina, "P9", 101, ""));

@@ -78,11 +78,16 @@ class NotificacaoTest {
     }
 
     @Test
-    void marcarComoLida() {
-        NotificacaoAtraso n = new NotificacaoAtraso("a", "Lista", "POO", PRAZO);
-        assertFalse(n.isLida());
-        n.marcarComoLida();
-        assertTrue(n.isLida());
+    void avisoDePrazoTemChaveDiferenteParaCadaUrgencia() {
+        // Dispensar o "vence em 3 dias" não esconde o "vence amanhã".
+        Notificacao emTresDias = new NotificacaoPrazoProximo("id-1", "Prova", "POO", PRAZO, 3);
+        Notificacao amanha = new NotificacaoPrazoProximo("id-1", "Prova", "POO", PRAZO, 1);
+        assertNotEquals(emTresDias.getChaveUnica(), amanha.getChaveUnica());
+    }
+
+    @Test
+    void guardaADataDeReferencia() {
+        assertEquals(PRAZO, new NotificacaoAtraso("a", "Lista", "POO", PRAZO).getDataReferencia());
     }
 
     @Test

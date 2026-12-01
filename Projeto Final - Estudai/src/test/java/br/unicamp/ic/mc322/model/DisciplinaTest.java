@@ -6,8 +6,11 @@ import br.unicamp.ic.mc322.atividades.Trabalho;
 import br.unicamp.ic.mc322.exceptions.AtividadeNaoEncontradaException;
 import br.unicamp.ic.mc322.exceptions.ConflitoDeHorarioException;
 import br.unicamp.ic.mc322.exceptions.DadoInvalidoException;
+import br.unicamp.ic.mc322.exceptions.FormulaInvalidaException;
 import br.unicamp.ic.mc322.exceptions.NotaInvalidaException;
 import br.unicamp.ic.mc322.exceptions.PrazoInvalidoException;
+import br.unicamp.ic.mc322.medias.MediaAritmetica;
+import br.unicamp.ic.mc322.medias.MediaPersonalizada;
 import br.unicamp.ic.mc322.medias.MediaPonderada;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,18 +56,41 @@ class DisciplinaTest {
 
     // ------------------------------------------------------------------ trancamento
 
-    @Test
-    void trancaDentroDoPrazo() throws Exception {
-        disciplina.trancar(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
-        assertTrue(disciplina.isTrancada());
-        assertEquals(SituacaoDisciplina.TRANCADA, disciplina.obterSituacaoAtual());
+    /** O limite de trancamento vem do semestre da disciplina. */
+    private Disciplina disciplinaNoSemestre(String codigo) throws Exception {
+        Semestre semestre = new Semestre(2026, 4, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 12, 15),
+                LocalDate.of(2026, 9, 30));
+        return semestre.cadastrarDisciplina(codigo, "Disciplina " + codigo, "Prof", 4);
     }
 
     @Test
-    void naoTrancaDepoisDoPrazo() {
-        assertThrows(PrazoInvalidoException.class,
-                () -> disciplina.trancar(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 9, 30)));
-        assertFalse(disciplina.isTrancada());
+    void trancaDentroDoPrazo() throws Exception {
+        Disciplina d = disciplinaNoSemestre("MC322");
+        d.trancar(LocalDate.of(2026, 9, 1));
+        assertTrue(d.isTrancada());
+        assertEquals(SituacaoDisciplina.TRANCADA, d.obterSituacaoAtual());
+    }
+
+    @Test
+    void naoTrancaDepoisDoPrazo() throws Exception {
+        Disciplina d = disciplinaNoSemestre("MC322");
+        assertThrows(PrazoInvalidoException.class, () -> d.trancar(LocalDate.of(2026, 10, 1)));
+        assertFalse(d.isTrancada());
+    }
+
+    @Test
+    void naoDestrancaSeOutraDisciplinaOcupouOHorario() throws Exception {
+        Disciplina poo = disciplinaNoSemestre("MC322");
+        Semestre semestre = poo.getSemestre();
+        poo.adicionarHorario(new HorarioAula(DiaSemana.SEGUNDA, LocalTime.of(10, 0), LocalTime.of(12, 0), ""));
+        poo.trancar(LocalDate.of(2026, 9, 1));
+
+        // Trancada, o horário dela fica livre e outra disciplina pode usá-lo.
+        Disciplina calc = semestre.cadastrarDisciplina("MA111", "Cálculo", "Ana", 6);
+        calc.adicionarHorario(new HorarioAula(DiaSemana.SEGUNDA, LocalTime.of(10, 0), LocalTime.of(12, 0), ""));
+
+        assertThrows(ConflitoDeHorarioException.class, poo::destrancar);
+        assertTrue(poo.isTrancada());
     }
 
     // ------------------------------------------------------------------ horários
@@ -247,6 +273,47 @@ class DisciplinaTest {
         // Mesmo com 10 na P4, a média seria 2,5, que não é maior que 2,5.
         assertTrue(disciplina.isReprovacaoInevitavel());
         assertEquals(SituacaoDisciplina.REPROVACAO_INEVITAVEL, disciplina.obterSituacaoAtual());
+    }
+
+    @Test
+    void semAvaliacoesASituacaoEhEmAndamento() {
+        assertEquals(SituacaoDisciplina.EM_ANDAMENTO, disciplina.obterSituacaoAtual());
+    }
+
+    @Test
+    void formulaQueNaoPodeSerCalculadaDaSituacaoFormulaInvalida() throws Exception {
+        disciplina.cadastrarProva("Prova 1", prazo, Prioridade.MEDIA, "P1", 50, "").lancarNota(5);
+        disciplina.cadastrarProva("Prova 2", prazo, Prioridade.MEDIA, "P2", 50, "").lancarNota(0);
+        disciplina.setRegraMedia(new MediaPersonalizada("P1 / P2", null, null));   // 5 / 0
+
+        assertEquals(SituacaoDisciplina.FORMULA_INVALIDA, disciplina.obterSituacaoAtual());
+    }
+
+    @Test
+    void formulaComSiglaInexistenteEhRecusada() throws Exception {
+        disciplina.cadastrarProva("Prova 1", prazo, Prioridade.MEDIA, "P1", 50, "");
+        MediaPersonalizada regra = new MediaPersonalizada("(P1 + P9) / 2", null, null);
+
+        assertThrows(FormulaInvalidaException.class, () -> disciplina.setRegraMedia(regra));
+        assertInstanceOf(MediaAritmetica.class, disciplina.getRegraMedia());
+    }
+
+    @Test
+    void naoRemoveAvaliacaoUsadaPelaFormula() throws Exception {
+        Prova p1 = disciplina.cadastrarProva("Prova 1", prazo, Prioridade.MEDIA, "P1", 50, "");
+        disciplina.setRegraMedia(new MediaPersonalizada("P1", null, null));
+
+        assertThrows(FormulaInvalidaException.class, () -> disciplina.removerAtividade(p1.getId()));
+        assertEquals(1, disciplina.getAtividades().size());
+    }
+
+    @Test
+    void bonusNaoPodeApontarParaASubstitutiva() throws Exception {
+        Prova p1 = disciplina.cadastrarProva("Prova 1", prazo, Prioridade.MEDIA, "P1", 50, "");
+        Prova sub = disciplina.cadastrarProvaSubstitutiva("Sub", prazo, Prioridade.MEDIA, "SUB", "", p1);
+
+        assertThrows(NotaInvalidaException.class, () -> disciplina.adicionarBonus(1, sub));
+        assertTrue(disciplina.getBonus().isEmpty());
     }
 
     @Test

@@ -50,6 +50,27 @@ class EstrategiasOrdenacaoTest {
     }
 
     @Test
+    void atividadesEncerradasVaoParaOFim() {
+        pooMediaDia5.concluir();   // a de prazo mais próximo já foi feita
+
+        List<Atividade> r = new OrdenacaoPorPrazo().ordenar(original);
+
+        assertEquals(List.of(calculoBaixaDia10, pooAltaDia20, pooMediaDia5), r);
+    }
+
+    @Test
+    void disciplinaComAcentoFicaNaOrdemDoDicionario() throws Exception {
+        Disciplina algebra = new Disciplina("MA327", "Álgebra Linear", "Rui", 4);
+        Leitura deAlgebra = new Leitura("Matrizes", LocalDate.of(2026, 10, 30), Prioridade.MEDIA, algebra, 10, 0);
+        List<Atividade> lista = List.of(pooAltaDia20, calculoBaixaDia10, deAlgebra);
+
+        List<Atividade> r = new OrdenacaoPorDisciplina().ordenar(lista);
+
+        // "Álgebra" antes de "Cálculo", antes de "POO" (e não no fim da lista, por causa do acento).
+        assertEquals(List.of(deAlgebra, calculoBaixaDia10, pooAltaDia20), r);
+    }
+
+    @Test
     void ordenarNaoAlteraAListaOriginal() {
         List<Atividade> copia = new java.util.ArrayList<>(original);
         new OrdenacaoPorPrioridade().ordenar(copia);

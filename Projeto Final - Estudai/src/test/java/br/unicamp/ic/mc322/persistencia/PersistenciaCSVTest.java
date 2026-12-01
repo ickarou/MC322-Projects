@@ -6,6 +6,7 @@ import br.unicamp.ic.mc322.atividades.Trabalho;
 import br.unicamp.ic.mc322.biblioteca.Livro;
 import br.unicamp.ic.mc322.biblioteca.MaterialBiblioteca;
 import br.unicamp.ic.mc322.biblioteca.PastaBiblioteca;
+import br.unicamp.ic.mc322.biblioteca.TipoMaterial;
 import br.unicamp.ic.mc322.exceptions.ArquivoCorrompidoException;
 import br.unicamp.ic.mc322.medias.MediaAritmetica;
 import br.unicamp.ic.mc322.medias.MediaPersonalizada;
@@ -42,6 +43,7 @@ class PersistenciaCSVTest {
     private PersistenciaCSV persistencia;
     private Semestre semestre;
     private Disciplina poo;
+    private Leitura leitura;
     private Configuracao configuracao;
     private double mediaAntes;
 
@@ -75,7 +77,7 @@ class PersistenciaCSVTest {
         poo.adicionarAtividade(t1);
         t1.lancarNota(7);
 
-        Leitura leitura = new Leitura("Cap. 1", prazo, Prioridade.BAIXA, poo, 100, 40);
+        leitura = new Leitura("Cap. 1", prazo, Prioridade.BAIXA, poo, 100, 40);
         poo.adicionarAtividade(leitura);
         leitura.concluir();
 
@@ -207,7 +209,7 @@ class PersistenciaCSVTest {
     @Test
     void salvarDeNovoSubstituiOsDadosAntigos() throws Exception {
         salvar();
-        poo.removerAtividade(poo.buscarAvaliacao("T1").getId());
+        poo.removerAtividade(leitura.getId());
         salvar();
 
         assertEquals(3, recarregarPoo().getAtividades().size());
@@ -219,7 +221,7 @@ class PersistenciaCSVTest {
         PastaBiblioteca disc = raiz.resolverCaminho("2026 - 4o semestre/MC322");
         raiz.criarSubpasta("Pasta vazia");
         Path pdf = Files.writeString(dir.resolve("aula.pdf"), "%PDF-1.4");
-        MaterialBiblioteca livro = disc.adicionarMaterial(pdf, "LIVRO", "Java");
+        MaterialBiblioteca livro = disc.adicionarMaterial(pdf, TipoMaterial.LIVRO, "Java");
         persistencia.salvarTudo(List.of(semestre), configuracao, Set.of(), raiz);
 
         PastaBiblioteca lida = new PersistenciaCSV(dir).carregarBiblioteca();
@@ -229,7 +231,27 @@ class PersistenciaCSVTest {
         MaterialBiblioteca m = discLida.getMateriais().get(0);
         assertInstanceOf(Livro.class, m);
         assertEquals(livro.getId(), m.getId());
+        assertEquals(livro.getCaminhoArquivoCopia(), m.getCaminhoArquivoCopia());
+        assertTrue(Files.exists(m.getCaminhoArquivoCopia()));
         assertNotNull(lida.abrirSubpasta("Pasta vazia"), "pastas vazias também voltam");
+    }
+
+    @Test
+    void pastaDeDadosMovidaContinuaAchandoOsPdfs() throws Exception {
+        Path antiga = dir.resolve("antiga");
+        PersistenciaCSV p = new PersistenciaCSV(antiga);
+        PastaBiblioteca raiz = new PastaBiblioteca("Biblioteca", p.getDiretorioBiblioteca(), null);
+        Path pdf = Files.writeString(dir.resolve("aula.pdf"), "%PDF-1.4");
+        raiz.criarSubpasta("MC322").adicionarMaterial(pdf, TipoMaterial.APOSTILA, "Aula");
+        p.salvarTudo(List.of(), configuracao, Set.of(), raiz);
+
+        // O usuário move a pasta de dados inteira para outro lugar.
+        Path nova = Files.move(antiga, dir.resolve("nova"));
+        PastaBiblioteca lida = new PersistenciaCSV(nova).carregarBiblioteca();
+
+        MaterialBiblioteca m = lida.abrirSubpasta("MC322").getMateriais().get(0);
+        assertTrue(m.getCaminhoArquivoCopia().startsWith(nova));
+        assertTrue(Files.exists(m.getCaminhoArquivoCopia()));
     }
 
     // ------------------------------------------------------------------ situações de erro
@@ -305,6 +327,46 @@ class PersistenciaCSVTest {
     }
 
     @Test
+    void formulaComSiglaQueSumiuGeraAvisoMasEhMantida() throws Exception {
+        salvar();
+        Files.writeString(dir.resolve("regras.csv"), Csv.juntar(semestre.getId(), "MC322", "PERSONALIZADA", "(P1 + P7) / 2"));
+
+        PersistenciaCSV outra = new PersistenciaCSV(dir);
+        Disciplina d = outra.carregarSemestres().get(0).buscarDisciplina("MC322");
+
+        assertInstanceOf(MediaPersonalizada.class, d.getRegraMedia());
+        assertEquals(1, outra.getAvisos().size());
+        assertTrue(outra.getAvisos().get(0).contains("P7"));
+    }
+
+    @Test
+    void configuracaoComValoresForaDaRegraUsaValoresPadrao() throws Exception {
+        // Média de exame (6) maior que a de aprovação (5): não é permitido.
+        Files.writeString(dir.resolve("config.csv"), "3;5.0;6.0;");
+
+        Configuracao cfg = persistencia.carregarConfiguracao();
+
+        assertEquals(5.0, cfg.getMediaMinimaAprovacao(), 0.001);
+        assertEquals(2.5, cfg.getMediaMinimaExame(), 0.001);
+        assertEquals(1, persistencia.getAvisos().size());
+    }
+
+    @Test
+    void arquivoQueNaoEstaEmUtf8GeraAviso() throws Exception {
+        salvar();
+        // "Cálculo" gravado em ISO-8859-1, como o Excel faria no Windows.
+        String linha = Csv.juntar(semestre.getId(), "MA111", "Cálculo", "Ana", 6, false, "");
+        Files.write(dir.resolve("disciplinas.csv"), (linha + "\n").getBytes(StandardCharsets.ISO_8859_1),
+                StandardOpenOption.APPEND);
+
+        PersistenciaCSV outra = new PersistenciaCSV(dir);
+        List<Semestre> lidos = outra.carregarSemestres();
+
+        assertNotNull(lidos.get(0).buscarDisciplina("MA111"), "a linha é carregada mesmo assim");
+        assertTrue(outra.getAvisos().stream().anyMatch(a -> a.contains("UTF-8")));
+    }
+
+    @Test
     void configuracaoCorrompidaUsaValoresPadrao() throws Exception {
         Files.writeString(dir.resolve("config.csv"), "abc;def;ghi");
 
@@ -333,13 +395,20 @@ class PersistenciaCSVTest {
     }
 
     @Test
-    void falhaAoSalvarNaoApagaOsDadosJaGravados() throws Exception {
+    void falhaAoSalvarNaoMisturaArquivosNovosEAntigos() throws Exception {
         salvar();
-        // Impede a troca do config.csv criando uma pasta com o nome do arquivo temporário.
-        Files.createDirectories(dir.resolve("config.csv.tmp"));
+        // Muda dois dados que vão para arquivos diferentes (config.csv e atividades.csv)...
+        configuracao.setDiasAntecedenciaAviso(9);
+        poo.removerAtividade(leitura.getId());
+        // ...e impede a gravação do último arquivo (biblioteca.csv) com uma pasta no lugar do temporário.
+        Files.createDirectories(dir.resolve("biblioteca.csv.tmp").resolve("bloqueio"));
 
         assertThrows(ArquivoCorrompidoException.class, this::salvar);
-        assertEquals(5, new PersistenciaCSV(dir).carregarConfiguracao().getDiasAntecedenciaAviso());
+
+        // Nenhum arquivo foi trocado: os dados continuam todos na versão antiga.
+        PersistenciaCSV outra = new PersistenciaCSV(dir);
+        assertEquals(5, outra.carregarConfiguracao().getDiasAntecedenciaAviso());
+        assertEquals(4, recarregarPoo().getAtividades().size());
     }
 
     private void acrescentar(String arquivo, String linha) throws Exception {
