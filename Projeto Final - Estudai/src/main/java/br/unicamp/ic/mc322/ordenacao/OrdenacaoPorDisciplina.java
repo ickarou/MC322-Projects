@@ -13,7 +13,7 @@ public class OrdenacaoPorDisciplina implements EstrategiaOrdenacaoAtividade {
      * antes de "Computação". A comparação simples de String usa o código de cada letra, e as letras
      * acentuadas têm códigos maiores que o "z", então "Álgebra" iria para o fim da lista.
      */
-    private static final Collator ALFABETICA = Collator.getInstance(Locale.of("pt", "BR"));
+    private static final Collator ALFABETICA = Collator.getInstance(Locale.forLanguageTag("pt-BR"));
 
     @Override
     public Comparator<Atividade> criterio() {
