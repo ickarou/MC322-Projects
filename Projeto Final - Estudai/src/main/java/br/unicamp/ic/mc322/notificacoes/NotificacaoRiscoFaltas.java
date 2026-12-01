@@ -10,7 +10,7 @@ public class NotificacaoRiscoFaltas extends Notificacao {
     /** A chave inclui o total de faltas: uma falta nova gera um aviso novo, mesmo que o anterior tenha sido lido. */
     public NotificacaoRiscoFaltas(String codigoDisciplina, String nomeDisciplina, int faltasUsadas, int limiteFaltas,
                                   LocalDate ultimaFalta) {
-        super(codigoDisciplina + "#" + faltasUsadas, ultimaFalta, faltasUsadas > limiteFaltas ? 3 : 2);
+        super(codigoDisciplina + "#" + faltasUsadas, ultimaFalta, URGENCIA_RISCO_FALTAS);
         this.nomeDisciplina = nomeDisciplina;
         this.faltasUsadas = faltasUsadas;
         this.limiteFaltas = limiteFaltas;
@@ -30,4 +30,3 @@ public class NotificacaoRiscoFaltas extends Notificacao {
         return "Risco por faltas";
     }
 }
-

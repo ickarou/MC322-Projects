@@ -11,7 +11,7 @@ public class NotificacaoProximaAula extends Notificacao {
     private final String sala;
 
     public NotificacaoProximaAula(String codigoDisciplina, String nomeDisciplina, HorarioAula aula, LocalDate hoje) {
-        super(codigoDisciplina + "#" + aula.getId(), hoje, 1);
+        super(codigoDisciplina + "#" + aula.getId(), hoje, URGENCIA_PROXIMA_AULA);
         this.nomeDisciplina = nomeDisciplina;
         this.horario = aula.getHoraInicio();
         this.sala = aula.getSala();

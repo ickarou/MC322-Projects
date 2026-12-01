@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Base das notificações (F42 a F45). As notificações não são guardadas: são geradas de novo
+ * Base das notificações (F43 a F45). As notificações não são guardadas: são geradas de novo
  * a partir dos dados sempre que a lista é pedida, então nunca ficam desatualizadas.
  *
  * A chave única (tipo + item + data) evita gerar a mesma notificação duas vezes e permite
@@ -15,6 +15,13 @@ import java.time.format.DateTimeFormatter;
 public abstract class Notificacao implements Comparable<Notificacao>, PersistivelCSV {
     protected static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM");
 
+    // F44: ordem de urgência definida na Atividade 2 (maior número = mais urgente).
+    protected static final int URGENCIA_SUGESTAO_TRANCAMENTO = 5;
+    protected static final int URGENCIA_ATRASO = 4;
+    protected static final int URGENCIA_RISCO_FALTAS = 3;
+    protected static final int URGENCIA_PRAZO_PROXIMO = 2;
+    protected static final int URGENCIA_PROXIMA_AULA = 1;
+
     private final String chaveUnica;
     private final LocalDate dataReferencia;
     private final int nivelUrgencia;
@@ -22,7 +29,7 @@ public abstract class Notificacao implements Comparable<Notificacao>, Persistive
     /**
      * @param itemRef  o que a notificação avisa (id da atividade, código da disciplina...)
      * @param data     data a que o aviso se refere (prazo, última falta, hoje...); usada na ordenação por data
-     * @param urgencia 1 (baixa) a 3 (alta)
+     * @param urgencia uma das constantes URGENCIA_... (de 1, menos urgente, a 5, mais urgente)
      */
     protected Notificacao(String itemRef, LocalDate data, int urgencia) {
         this.chaveUnica = getClass().getSimpleName() + ":" + itemRef + ":" + data;
@@ -46,7 +53,7 @@ public abstract class Notificacao implements Comparable<Notificacao>, Persistive
         return nivelUrgencia;
     }
 
-    /** Mais urgente primeiro; empate decidido pela data (mais antiga primeiro). */
+    /** F44: mais urgente primeiro; empate decidido pela data (mais antiga primeiro). */
     @Override
     public int compareTo(Notificacao outra) {
         int c = Integer.compare(outra.nivelUrgencia, nivelUrgencia);

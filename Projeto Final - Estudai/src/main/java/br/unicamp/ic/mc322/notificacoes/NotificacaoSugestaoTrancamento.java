@@ -7,14 +7,15 @@ public class NotificacaoSugestaoTrancamento extends Notificacao {
     private final LocalDate dataLimiteTrancamento;
 
     public NotificacaoSugestaoTrancamento(String codigoDisciplina, String nomeDisciplina, LocalDate dataLimiteTrancamento) {
-        super(codigoDisciplina, dataLimiteTrancamento, 2);
+        super(codigoDisciplina, dataLimiteTrancamento, URGENCIA_SUGESTAO_TRANCAMENTO);
         this.nomeDisciplina = nomeDisciplina;
         this.dataLimiteTrancamento = dataLimiteTrancamento;
     }
 
     @Override
     public String gerarMensagem() {
-        return "A aprovação em " + nomeDisciplina + " não é mais possível. Dá para trancar até "
+        // Mensagem neutra, como definido na F43 da Atividade 2.
+        return "Sua situação em " + nomeDisciplina + " indica reprovação. O prazo para trancamento termina em "
                 + dataLimiteTrancamento.format(DATA) + ".";
     }
 

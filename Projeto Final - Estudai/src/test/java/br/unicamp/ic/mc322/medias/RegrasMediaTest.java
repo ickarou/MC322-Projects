@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Testes das regras de média prontas (Strategy): MediaAritmetica e MediaPonderada,
+ * Testes das regras de média prontas (Strategy): MediaAritmetica, MediaPonderada e MediaGeometrica,
  * e dos utilitários comuns da interface RegraMedia.
  * As avaliações são NotaSimulada, para não depender de Disciplina nem de datas.
  */
@@ -19,6 +19,32 @@ class RegrasMediaTest {
 
     private static Avaliavel nota(String sigla, double peso, Double valor) {
         return new NotaSimulada(sigla, peso, valor);
+    }
+
+    // ------------------------------------------------------------------ geométrica (F27)
+
+    @Test
+    void geometricaEhARaizDoProdutoDasNotas() throws Exception {
+        List<Avaliavel> notas = List.of(nota("P1", 30, 4.0), nota("P2", 70, 9.0));
+        assertEquals(6.0, new MediaGeometrica().calcularMedia(notas, SEM_BONUS), 0.001);   // √(4 × 9), pesos ignorados
+    }
+
+    @Test
+    void geometricaComUmaNotaZeroDaZero() throws Exception {
+        List<Avaliavel> notas = List.of(nota("P1", 50, 10.0), nota("P2", 50, 0.0));
+        assertEquals(0.0, new MediaGeometrica().calcularMedia(notas, SEM_BONUS), 0.001);
+    }
+
+    @Test
+    void geometricaCalculaANotaNecessaria() throws Exception {
+        // Com P1 = 4, a P2 precisa de 6,25 para a média chegar a 5 (√(4 × 6,25) = 5).
+        List<Avaliavel> notas = List.of(nota("P1", 50, 4.0), nota("P2", 50, null));
+        assertEquals(6.25, new MediaGeometrica().calcularNotaNecessaria(notas, SEM_BONUS, 5.0), 0.01);
+    }
+
+    @Test
+    void geometricaSemAvaliacoesDaZero() throws Exception {
+        assertEquals(0.0, new MediaGeometrica().calcularMedia(List.of(), SEM_BONUS), 0.001);
     }
 
     // ------------------------------------------------------------------ aritmética

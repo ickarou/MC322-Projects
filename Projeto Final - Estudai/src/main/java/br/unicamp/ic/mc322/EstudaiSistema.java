@@ -240,7 +240,7 @@ public class EstudaiSistema {
         d.destrancar();
     }
 
-    /** F28: situação da disciplina usando as médias mínimas configuradas (F41). */
+    /** F31: situação da disciplina usando as médias mínimas configuradas. */
     public SituacaoDisciplina obterSituacao(Disciplina d) {
         return d.obterSituacaoAtual(configuracao.getMediaMinimaAprovacao(), configuracao.getMediaMinimaExame());
     }
@@ -327,7 +327,7 @@ public class EstudaiSistema {
     // =================================================================== notificações
 
     /**
-     * F42 e F43: notificações não dispensadas do semestre ativo, geradas na hora a partir dos dados
+     * F43 e F44: notificações não dispensadas do semestre ativo, geradas na hora a partir dos dados
      * (então refletem qualquer mudança, sem precisar "atualizar"). Ordem: por urgência (mais urgente
      * primeiro) ou por data (mais antiga primeiro).
      */
@@ -361,7 +361,7 @@ public class EstudaiSistema {
         return listarNotificacoes(true).size();
     }
 
-    /** F44: dispensa a notificação e grava, para ela não voltar a aparecer. */
+    /** F45: dispensa a notificação e grava, para ela não voltar a aparecer. */
     public void dispensarNotificacao(Notificacao n) throws ArquivoCorrompidoException {
         chavesNotificacoesLidas.add(n.getChaveUnica());
         salvarDados();

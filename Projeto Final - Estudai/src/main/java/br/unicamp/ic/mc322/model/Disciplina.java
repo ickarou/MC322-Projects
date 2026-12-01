@@ -35,7 +35,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Uma disciplina cursada no semestre (F6 a F11, F24 a F34).
+ * Uma disciplina cursada no semestre (F6 a F13, F24 a F35).
  * Compõe horários, atividades, faltas e bônus; usa uma RegraMedia (Strategy) para calcular a média.
  */
 public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
@@ -158,6 +158,7 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
         }
     }
 
+    /** F12 */
     public void removerHorario(HorarioAula h) {
         horarios.remove(h);
     }
@@ -302,6 +303,7 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
         faltas.add(f);
     }
 
+    /** F33 */
     public void removerFalta(RegistroFalta f) {
         faltas.remove(f);
     }
@@ -487,7 +489,7 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
         return v + 1e-6;   // "maior que 2,5" vira "pelo menos 2,500001"
     }
 
-    /** F28: situação atual, com as médias padrão. O EstudaiSistema usa as médias configuradas. */
+    /** F31: situação atual, com as médias padrão. O EstudaiSistema usa as médias configuradas. */
     public SituacaoDisciplina obterSituacaoAtual() {
         return obterSituacaoAtual(Configuracao.MEDIA_APROVACAO_PADRAO, Configuracao.MEDIA_EXAME_PADRAO);
     }

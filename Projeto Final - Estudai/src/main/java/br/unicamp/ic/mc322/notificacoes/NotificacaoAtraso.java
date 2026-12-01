@@ -8,7 +8,7 @@ public class NotificacaoAtraso extends Notificacao {
     private final LocalDate prazoVencido;
 
     public NotificacaoAtraso(String idAtividade, String tituloAtividade, String nomeDisciplina, LocalDate prazoVencido) {
-        super(idAtividade, prazoVencido, 3);
+        super(idAtividade, prazoVencido, URGENCIA_ATRASO);
         this.tituloAtividade = tituloAtividade;
         this.nomeDisciplina = nomeDisciplina;
         this.prazoVencido = prazoVencido;

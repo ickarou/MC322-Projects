@@ -133,7 +133,7 @@ public class Semestre implements PersistivelCSV {
         return false;
     }
 
-    /** F30: todas as aulas do semestre em ordem de dia e hora. */
+    /** F36: todas as aulas do semestre em ordem de dia e hora (sem as disciplinas trancadas). */
     public List<HorarioAula> obterGradeSemanal() {
         List<HorarioAula> grade = new ArrayList<>();
         for (Disciplina d : disciplinas) {
@@ -156,7 +156,7 @@ public class Semestre implements PersistivelCSV {
     }
 
     /**
-     * F31: a próxima aula a partir de um dia e hora. Procura no mesmo dia (aulas que ainda
+     * F37: a próxima aula a partir de um dia e hora. Procura no mesmo dia (aulas que ainda
      * não começaram) e depois nos dias seguintes da semana. Devolve null se não houver aulas.
      */
     public HorarioAula obterProximaAula(DiaSemana dia, LocalTime hora) {

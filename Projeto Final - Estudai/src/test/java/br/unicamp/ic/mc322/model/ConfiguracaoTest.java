@@ -26,6 +26,7 @@ class ConfiguracaoTest {
     @Test
     void recusaAntecedenciaForaDoIntervalo() {
         Configuracao c = new Configuracao();
+        assertThrows(DadoInvalidoException.class, () -> c.setDiasAntecedenciaAviso(0));   // F41: maior que 0
         assertThrows(DadoInvalidoException.class, () -> c.setDiasAntecedenciaAviso(-1));
         assertThrows(DadoInvalidoException.class, () -> c.setDiasAntecedenciaAviso(61));
         assertEquals(3, c.getDiasAntecedenciaAviso());

@@ -31,6 +31,7 @@ public class PastaBiblioteca {
         this.pastaPai = pai;
     }
 
+    /** F46: abre uma subpasta pelo nome (null se não existir). */
     public PastaBiblioteca abrirSubpasta(String nome) {
         String procurado = nomeSeguro(nome);
         for (PastaBiblioteca p : subpastas) {

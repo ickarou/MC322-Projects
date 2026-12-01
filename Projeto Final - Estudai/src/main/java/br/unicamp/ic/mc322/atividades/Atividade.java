@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Base das atividades (F12 a F22). Cada tipo calcula o próprio progresso.
+ * Base das atividades (F14 a F22). Cada tipo calcula o próprio progresso.
  *
  * O status não é guardado: só a decisão do usuário de concluir a atividade é guardada.
  * PENDENTE, EM_ANDAMENTO e ATRASADA são calculados a partir do prazo e do progresso,
@@ -79,6 +79,7 @@ public abstract class Atividade implements PersistivelCSV, GeradorDeNotificacoes
 
     // ------------------------------------------------------------------ status e progresso
 
+    /** F17 */
     public void concluir() {
         concluida = true;
     }

@@ -14,6 +14,7 @@ import br.unicamp.ic.mc322.biblioteca.TipoMaterial;
 import br.unicamp.ic.mc322.exceptions.ArquivoCorrompidoException;
 import br.unicamp.ic.mc322.exceptions.EstudaiException;
 import br.unicamp.ic.mc322.medias.MediaAritmetica;
+import br.unicamp.ic.mc322.medias.MediaGeometrica;
 import br.unicamp.ic.mc322.medias.MediaPersonalizada;
 import br.unicamp.ic.mc322.medias.MediaPonderada;
 import br.unicamp.ic.mc322.medias.RegraMedia;
@@ -98,13 +99,14 @@ public class FabricaEntidadesCSV {
         }
     }
 
-    /** Campos: tipo;formula;formulaExame. tipo = ARITMETICA, PONDERADA ou PERSONALIZADA. */
+    /** Campos: tipo;formula;formulaExame. tipo = ARITMETICA, PONDERADA, GEOMETRICA ou PERSONALIZADA. */
     public RegraMedia criarRegraMediaDeCSV(String linha) throws ArquivoCorrompidoException {
         String[] c = Csv.separar(linha);
         try {
             return switch (c[0]) {
                 case "ARITMETICA" -> new MediaAritmetica();
                 case "PONDERADA" -> new MediaPonderada();
+                case "GEOMETRICA" -> new MediaGeometrica();
                 // As siglas são conferidas pela PersistenciaCSV depois que as atividades são carregadas.
                 case "PERSONALIZADA" -> new MediaPersonalizada(c[1], c.length > 2 ? c[2] : null, null);
                 default -> throw new ArquivoCorrompidoException("regra de média desconhecida: " + c[0]);
@@ -123,6 +125,9 @@ public class FabricaEntidadesCSV {
         }
         if (regra instanceof MediaPonderada) {
             return Csv.juntar("PONDERADA");
+        }
+        if (regra instanceof MediaGeometrica) {
+            return Csv.juntar("GEOMETRICA");
         }
         return Csv.juntar("ARITMETICA");
     }

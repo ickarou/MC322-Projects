@@ -56,8 +56,8 @@ public class Configuracao implements PersistivelCSV {
     }
 
     private static void validarDias(int dias) throws DadoInvalidoException {
-        if (dias < 0 || dias > 60) {
-            throw new DadoInvalidoException("A antecedência dos avisos deve ficar entre 0 e 60 dias.");
+        if (dias < 1 || dias > 60) {   // F41: número inteiro maior que 0
+            throw new DadoInvalidoException("A antecedência dos avisos deve ficar entre 1 e 60 dias.");
         }
     }
 

@@ -18,10 +18,11 @@ class NotificacaoTest {
     private static final LocalDate PRAZO = LocalDate.of(2026, 10, 15);
 
     @Test
-    void urgenciaDoPrazoProximoDependeDosDiasRestantes() {
-        assertEquals(3, new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 0).getNivelUrgencia());
+    void prazoProximoTemSempreAMesmaUrgencia() {
+        // A urgência é a do tipo (F44); o que muda com os dias restantes é a faixa, que vai na chave.
+        assertEquals(2, new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 0).getNivelUrgencia());
         assertEquals(2, new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 2).getNivelUrgencia());
-        assertEquals(1, new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 5).getNivelUrgencia());
+        assertEquals(2, new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 5).getNivelUrgencia());
     }
 
     @Test
@@ -32,19 +33,19 @@ class NotificacaoTest {
     }
 
     @Test
-    void atrasoTemUrgenciaMaxima() {
+    void atrasoSoPerdeParaSugestaoDeTrancamento() {
         NotificacaoAtraso n = new NotificacaoAtraso("a", "Lista 1", "POO", PRAZO);
-        assertEquals(3, n.getNivelUrgencia());
+        assertEquals(4, n.getNivelUrgencia());
         assertEquals("Atraso", n.getTipoNotificacao());
         assertTrue(n.gerarMensagem().contains("15/10"));
     }
 
     @Test
-    void riscoDeFaltasAcimaDoLimiteEhMaisUrgente() {
+    void riscoDeFaltasMostraOQueRestaOuOQuePassou() {
         NotificacaoRiscoFaltas atencao = new NotificacaoRiscoFaltas("MC322", "POO", 12, 15, PRAZO);
         NotificacaoRiscoFaltas reprovado = new NotificacaoRiscoFaltas("MC322", "POO", 16, 15, PRAZO);
 
-        assertEquals(2, atencao.getNivelUrgencia());
+        assertEquals(3, atencao.getNivelUrgencia());
         assertTrue(atencao.gerarMensagem().contains("Restam 3"));
         assertEquals(3, reprovado.getNivelUrgencia());
         assertTrue(reprovado.gerarMensagem().contains("acima do limite"));
@@ -60,9 +61,38 @@ class NotificacaoTest {
     }
 
     @Test
-    void sugestaoDeTrancamentoMostraADataLimite() {
+    void sugestaoDeTrancamentoTemAMensagemNeutraDaF43() {
         NotificacaoSugestaoTrancamento n = new NotificacaoSugestaoTrancamento("MC322", "POO", LocalDate.of(2026, 9, 30));
-        assertTrue(n.gerarMensagem().contains("30/09"));
+        assertEquals("Sua situação em POO indica reprovação. O prazo para trancamento termina em 30/09.",
+                n.gerarMensagem());
+        assertEquals(5, n.getNivelUrgencia());
+    }
+
+    @Test
+    void ordemDeUrgenciaDaAtividade2() throws Exception {
+        // F44: sugestão de trancamento > atraso > risco por faltas > prazo próximo > próxima aula.
+        HorarioAula aula = new HorarioAula(DiaSemana.SEGUNDA, LocalTime.of(10, 0), LocalTime.of(12, 0), "");
+        Notificacao proximaAula = new NotificacaoProximaAula("MC322", "POO", aula, PRAZO);
+        Notificacao venceHoje = new NotificacaoPrazoProximo("a", "T", "POO", PRAZO, 0);
+        Notificacao faltas = new NotificacaoRiscoFaltas("MC322", "POO", 16, 15, PRAZO.minusDays(30));
+        Notificacao atraso = new NotificacaoAtraso("b", "L", "POO", PRAZO.minusDays(2));
+        Notificacao trancamento = new NotificacaoSugestaoTrancamento("MC322", "POO", PRAZO.plusDays(5));
+        List<Notificacao> lista = new ArrayList<>(List.of(proximaAula, venceHoje, faltas, atraso, trancamento));
+
+        Collections.sort(lista);
+
+        assertEquals(List.of(trancamento, atraso, faltas, venceHoje, proximaAula), lista);
+    }
+
+    @Test
+    void entreAvisosDePrazoOMaisProximoVemPrimeiro() {
+        Notificacao emTresDias = new NotificacaoPrazoProximo("a", "T", "POO", PRAZO.plusDays(3), 3);
+        Notificacao hoje = new NotificacaoPrazoProximo("b", "T", "POO", PRAZO, 0);
+        List<Notificacao> lista = new ArrayList<>(List.of(emTresDias, hoje));
+
+        Collections.sort(lista);
+
+        assertEquals(List.of(hoje, emTresDias), lista);
     }
 
     @Test

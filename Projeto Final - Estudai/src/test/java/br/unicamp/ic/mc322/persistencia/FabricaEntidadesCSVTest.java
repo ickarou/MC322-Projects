@@ -9,6 +9,7 @@ import br.unicamp.ic.mc322.biblioteca.Livro;
 import br.unicamp.ic.mc322.biblioteca.MaterialBiblioteca;
 import br.unicamp.ic.mc322.exceptions.ArquivoCorrompidoException;
 import br.unicamp.ic.mc322.medias.MediaAritmetica;
+import br.unicamp.ic.mc322.medias.MediaGeometrica;
 import br.unicamp.ic.mc322.medias.MediaPersonalizada;
 import br.unicamp.ic.mc322.medias.MediaPonderada;
 import br.unicamp.ic.mc322.medias.RegraMedia;
@@ -108,6 +109,7 @@ class FabricaEntidadesCSVTest {
     void regrasDeMediaFazemIdaEVolta() throws Exception {
         assertInstanceOf(MediaAritmetica.class, idaEVolta(new MediaAritmetica()));
         assertInstanceOf(MediaPonderada.class, idaEVolta(new MediaPonderada()));
+        assertInstanceOf(MediaGeometrica.class, idaEVolta(new MediaGeometrica()));
 
         RegraMedia p = idaEVolta(new MediaPersonalizada("(P1 + P2) / 2", "max(MEDIA, EXAME)", null));
         MediaPersonalizada mp = assertInstanceOf(MediaPersonalizada.class, p);

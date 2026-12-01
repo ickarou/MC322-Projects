@@ -78,7 +78,7 @@ public abstract class AtividadeAvaliativa extends Atividade implements Avaliavel
         this.nota = nota;
     }
 
-    /** Sem a nota, o status volta a ser calculado pelo prazo, a menos que o usuário tenha concluído a atividade. */
+    /** F25. Sem a nota, o status volta a ser calculado pelo prazo, a menos que o usuário tenha concluído a atividade. */
     public void removerNota() {
         this.nota = null;
     }
