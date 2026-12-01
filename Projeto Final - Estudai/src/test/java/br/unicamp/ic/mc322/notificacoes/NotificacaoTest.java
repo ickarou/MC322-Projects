@@ -1,0 +1,99 @@
+package br.unicamp.ic.mc322.notificacoes;
+
+import br.unicamp.ic.mc322.model.DiaSemana;
+import br.unicamp.ic.mc322.model.HorarioAula;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Testes das notificações: urgência, mensagem, chave única e ordenação. */
+class NotificacaoTest {
+
+    private static final LocalDate PRAZO = LocalDate.of(2026, 10, 15);
+
+    @Test
+    void urgenciaDoPrazoProximoDependeDosDiasRestantes() {
+        assertEquals(3, new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 0).getNivelUrgencia());
+        assertEquals(2, new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 2).getNivelUrgencia());
+        assertEquals(1, new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 5).getNivelUrgencia());
+    }
+
+    @Test
+    void mensagemDoPrazoProximo() {
+        assertTrue(new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 0).gerarMensagem().contains("hoje"));
+        assertTrue(new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 1).gerarMensagem().contains("amanhã"));
+        assertTrue(new NotificacaoPrazoProximo("a", "Prova", "POO", PRAZO, 4).gerarMensagem().contains("em 4 dias"));
+    }
+
+    @Test
+    void atrasoTemUrgenciaMaxima() {
+        NotificacaoAtraso n = new NotificacaoAtraso("a", "Lista 1", "POO", PRAZO);
+        assertEquals(3, n.getNivelUrgencia());
+        assertEquals("Atraso", n.getTipoNotificacao());
+        assertTrue(n.gerarMensagem().contains("15/10"));
+    }
+
+    @Test
+    void riscoDeFaltasAcimaDoLimiteEhMaisUrgente() {
+        NotificacaoRiscoFaltas atencao = new NotificacaoRiscoFaltas("MC322", "POO", 12, 15, PRAZO);
+        NotificacaoRiscoFaltas reprovado = new NotificacaoRiscoFaltas("MC322", "POO", 16, 15, PRAZO);
+
+        assertEquals(2, atencao.getNivelUrgencia());
+        assertTrue(atencao.gerarMensagem().contains("Restam 3"));
+        assertEquals(3, reprovado.getNivelUrgencia());
+        assertTrue(reprovado.gerarMensagem().contains("acima do limite"));
+    }
+
+    @Test
+    void proximaAulaMostraHorarioESala() throws Exception {
+        HorarioAula aula = new HorarioAula(DiaSemana.SEGUNDA, LocalTime.of(10, 0), LocalTime.of(12, 0), "CB01");
+        NotificacaoProximaAula n = new NotificacaoProximaAula("MC322", "POO", aula, PRAZO);
+
+        assertEquals("Aula de POO hoje às 10:00, sala CB01.", n.gerarMensagem());
+        assertEquals(1, n.getNivelUrgencia());
+    }
+
+    @Test
+    void sugestaoDeTrancamentoMostraADataLimite() {
+        NotificacaoSugestaoTrancamento n = new NotificacaoSugestaoTrancamento("MC322", "POO", LocalDate.of(2026, 9, 30));
+        assertTrue(n.gerarMensagem().contains("30/09"));
+    }
+
+    @Test
+    void chaveUnicaIdentificaTipoItemEData() {
+        NotificacaoAtraso a = new NotificacaoAtraso("id-1", "Lista", "POO", PRAZO);
+        NotificacaoAtraso b = new NotificacaoAtraso("id-1", "Outro título", "POO", PRAZO);
+        NotificacaoAtraso c = new NotificacaoAtraso("id-2", "Lista", "POO", PRAZO);
+
+        assertEquals("NotificacaoAtraso:id-1:2026-10-15", a.getChaveUnica());
+        assertEquals(a.getChaveUnica(), b.getChaveUnica());
+        assertNotEquals(a.getChaveUnica(), c.getChaveUnica());
+        assertEquals(a.getChaveUnica(), a.toCSV());
+    }
+
+    @Test
+    void marcarComoLida() {
+        NotificacaoAtraso n = new NotificacaoAtraso("a", "Lista", "POO", PRAZO);
+        assertFalse(n.isLida());
+        n.marcarComoLida();
+        assertTrue(n.isLida());
+    }
+
+    @Test
+    void ordenaPorUrgenciaEDepoisPorData() {
+        Notificacao poucoUrgente = new NotificacaoPrazoProximo("a", "T", "POO", PRAZO, 5);
+        Notificacao urgenteDepois = new NotificacaoAtraso("b", "T", "POO", PRAZO.plusDays(1));
+        Notificacao urgenteAntes = new NotificacaoAtraso("c", "T", "POO", PRAZO);
+        List<Notificacao> lista = new ArrayList<>(List.of(poucoUrgente, urgenteDepois, urgenteAntes));
+
+        Collections.sort(lista);
+
+        assertEquals(List.of(urgenteAntes, urgenteDepois, poucoUrgente), lista);
+    }
+}
