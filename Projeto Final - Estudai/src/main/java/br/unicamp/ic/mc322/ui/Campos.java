@@ -72,11 +72,17 @@ public final class Campos {
 
     /** Aceita vírgula ou ponto como separador decimal (ex.: 7,5 ou 7.5). */
     public static double decimal(TextField campo, String nome) throws DadoInvalidoException {
+        double valor;
         try {
-            return Double.parseDouble(campo.getText().trim().replace(',', '.'));
+            valor = Double.parseDouble(campo.getText().trim().replace(',', '.'));
         } catch (NumberFormatException e) {
+            valor = Double.NaN;
+        }
+        // Double.parseDouble também aceita "NaN" e "Infinity", que não são números para o usuário.
+        if (!Double.isFinite(valor)) {
             throw new DadoInvalidoException("O campo \"" + nome + "\" precisa ser um número (ex.: 7,5).");
         }
+        return valor;
     }
 
     /**

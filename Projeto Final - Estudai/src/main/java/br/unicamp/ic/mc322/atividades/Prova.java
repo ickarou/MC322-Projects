@@ -68,11 +68,11 @@ public class Prova extends AtividadeAvaliativa {
 
     /** A substitutiva usa o peso da prova substituída, então o peso próprio dela precisa ser 0. */
     @Override
-    public void setPeso(double peso) throws NotaInvalidaException {
+    public void conferirPeso(double peso) throws NotaInvalidaException {
         if (isSubstitutiva() && peso != 0) {
             throw new NotaInvalidaException("A substitutiva usa o peso da prova " + provaSubstituida.getSigla() + ".");
         }
-        super.setPeso(peso);
+        super.conferirPeso(peso);
     }
 
     public String getConteudo() {

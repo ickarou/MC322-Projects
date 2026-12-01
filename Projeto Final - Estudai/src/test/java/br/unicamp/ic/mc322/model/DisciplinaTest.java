@@ -74,7 +74,8 @@ class DisciplinaTest {
     @Test
     void naoTrancaDepoisDoPrazo() throws Exception {
         Disciplina d = disciplinaNoSemestre("MC322");
-        assertThrows(PrazoInvalidoException.class, () -> d.trancar(LocalDate.of(2026, 10, 1)));
+        PrazoInvalidoException e = assertThrows(PrazoInvalidoException.class, () -> d.trancar(LocalDate.of(2026, 10, 1)));
+        assertTrue(e.getMessage().contains("30/09/2026"));   // data no formato brasileiro
         assertFalse(d.isTrancada());
     }
 

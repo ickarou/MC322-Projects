@@ -20,7 +20,8 @@ public class Leitura extends Atividade {
         this.paginasLidas = lidas;
     }
 
-    private static void validarPaginas(int total, int lidas) throws DadoInvalidoException {
+    /** F19: total maior que zero e páginas lidas entre 0 e o total. */
+    public static void validarPaginas(int total, int lidas) throws DadoInvalidoException {
         if (total <= 0) {
             throw new DadoInvalidoException("O total de páginas deve ser maior que zero.");
         }
@@ -32,6 +33,13 @@ public class Leitura extends Atividade {
     /** F19 */
     public void atualizarPaginasLidas(int lidas) throws DadoInvalidoException {
         validarPaginas(totalPaginas, lidas);
+        this.paginasLidas = lidas;
+    }
+
+    /** Troca o total e as páginas lidas juntos, conferindo os dois antes (usado na edição da leitura). */
+    public void atualizarPaginas(int total, int lidas) throws DadoInvalidoException {
+        validarPaginas(total, lidas);
+        this.totalPaginas = total;
         this.paginasLidas = lidas;
     }
 

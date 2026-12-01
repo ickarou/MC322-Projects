@@ -93,13 +93,20 @@ public abstract class AtividadeAvaliativa extends Atividade implements Avaliavel
         return peso;
     }
 
-    /** F14: a soma dos pesos da disciplina não pode passar de 100. */
-    public void setPeso(double peso) throws NotaInvalidaException {
+    /**
+     * F14: confere um peso novo sem trocá-lo (de 0 a 100, e a soma dos pesos da disciplina não pode passar
+     * de 100). Serve para conferir todos os campos de uma edição antes de mudar qualquer um deles.
+     */
+    public void conferirPeso(double peso) throws NotaInvalidaException {
         validarPeso(peso);
         Disciplina d = getDisciplina();
         if (d.getAtividades().contains(this) && d.somaPesos(this) + peso > 100.0 + 1e-9) {
             throw new NotaInvalidaException("A soma dos pesos das avaliações passaria de 100.");
         }
+    }
+
+    public void setPeso(double peso) throws NotaInvalidaException {
+        conferirPeso(peso);
         this.peso = peso;
     }
 

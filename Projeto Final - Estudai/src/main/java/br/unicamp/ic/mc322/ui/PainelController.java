@@ -106,7 +106,7 @@ public final class PainelController extends ControladorDeAba {
         saudacao.setText("Hoje é " + (diaHoje == null ? "Domingo" : diaHoje.getNome()) + ", " + Campos.formatar(hoje)
                 + (s == null ? "" : "   •   " + s.getRotulo()));
 
-        List<HorarioAula> aulas = s == null ? List.of() : s.obterGradeSemanal();   // sem as trancadas
+        List<HorarioAula> aulas = s == null ? List.of() : s.obterAulasDoDia(diaHoje);   // sem as trancadas
         aulasDeHoje.setText(GradeController.textoDeHoje(aulas, hoje, diaHoje, agora));
         proximaAula.setText(GradeController.textoDaProxima(s == null ? null : s.obterProximaAula(diaHoje, agora),
                 hoje, diaHoje, agora));

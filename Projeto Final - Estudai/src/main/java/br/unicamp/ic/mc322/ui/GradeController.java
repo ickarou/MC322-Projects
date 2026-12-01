@@ -98,7 +98,7 @@ public final class GradeController extends ControladorDeAba {
             aviso.setText("");
         }
         montarGrade(aulas, diaHoje, agora, proximaAula);
-        hoje.setText(textoDeHoje(aulas, data, diaHoje, agora));
+        hoje.setText(textoDeHoje(s == null ? List.of() : s.obterAulasDoDia(diaHoje), data, diaHoje, agora));
         proxima.setText(textoDaProxima(proximaAula, data, diaHoje, agora));
     }
 
@@ -208,14 +208,11 @@ public final class GradeController extends ControladorDeAba {
 
     // =================================================================== painel lateral (usado também pela aba Início)
 
-    /** As aulas de hoje, uma por linha, com "(agora)" ou "(já terminou)". */
-    static String textoDeHoje(List<HorarioAula> aulas, LocalDate data, DiaSemana diaHoje, LocalTime agora) {
+    /** As aulas de hoje (de Semestre.obterAulasDoDia), uma por linha, com "(agora)" ou "(já terminou)". */
+    static String textoDeHoje(List<HorarioAula> aulasDeHoje, LocalDate data, DiaSemana diaHoje, LocalTime agora) {
         String cabecalho = (diaHoje == null ? "Domingo" : diaHoje.getNome()) + ", " + Campos.formatar(data) + "\n";
         StringBuilder t = new StringBuilder();
-        for (HorarioAula h : aulas) {
-            if (h.getDiaSemana() != diaHoje) {
-                continue;
-            }
+        for (HorarioAula h : aulasDeHoje) {
             String quando = agora.isBefore(h.getHoraInicio()) ? ""
                     : agora.isBefore(h.getHoraFim()) ? "  (agora)" : "  (já terminou)";
             t.append(Campos.formatar(h.getHoraInicio())).append("–").append(Campos.formatar(h.getHoraFim()))

@@ -29,6 +29,7 @@ import br.unicamp.ic.mc322.persistencia.PersistivelCSV;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -104,7 +105,8 @@ public class Disciplina implements PersistivelCSV, GeradorDeNotificacoes {
     public void trancar(LocalDate hoje) throws PrazoInvalidoException {
         LocalDate limite = semestre == null ? null : semestre.getDataLimiteTrancamento();
         if (limite != null && hoje.isAfter(limite)) {
-            throw new PrazoInvalidoException("O prazo de trancamento terminou em " + limite + ".");
+            throw new PrazoInvalidoException("O prazo de trancamento terminou em "
+                    + limite.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
         }
         this.trancada = true;
     }

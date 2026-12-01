@@ -9,11 +9,15 @@ As funções F1 a F50 foram todas implementadas. As mudanças abaixo são de doi
 | Função | Na Atividade 2 | Na versão final | Motivo |
 |---|---|---|---|
 | F29 (exame) | Média final padrão = (média + exame) ÷ 2 | (média + exame) ÷ 2, mas quem passa no exame fica com a média de aprovação (5,0). Ex.: média 4 e exame 9 → 5,0. Quem não passa fica com o valor calculado (média 3 e exame 5 → 4,0) | É a regra da Unicamp. Uma fórmula de exame personalizada continua valendo sem esse limite, como pedia a F29 |
-| F32 (registrar falta) | Data dentro do semestre | Data dentro do semestre **e** num dia da semana em que a disciplina tem aula. No calendário, os outros dias ficam desabilitados | Evita faltas registradas por engano em dias sem aula |
+| F32 (registrar falta) | Data dentro do semestre e número de aulas maior que 0 | Data dentro do semestre **e** num dia da semana em que a disciplina tem aula, e de 1 a 12 horas-aula por registro. No calendário, os outros dias ficam desabilitados | Evita faltas registradas por engano em dias sem aula ou com um número de aulas impossível num dia |
 | F27 (regra personalizada) | Fórmula com as siglas | Também aceita potência (`P1^2`), a fórmula do exame usa as variáveis `MEDIA` e `EXAME`, e as duas fórmulas podem ser montadas por botões, como numa calculadora | Pedido de uso: fórmulas de professores com quadrado e regras de exame como `min(5, (MEDIA + EXAME) / 2)` |
 | F30 e F31 (médias mínimas) | 5,0 para aprovação e 2,5 para exame | Continuam sendo o padrão, mas podem ser alteradas na aba Notas. A tela avisa quando estão diferentes do padrão da Unicamp | Permite usar o programa com regras de outras instituições |
 | F41 (antecedência) | Inteiro maior que 0 | Inteiro de 1 a 60 | Um limite superior evita valores sem sentido (avisos com anos de antecedência) |
 | F14 (prova substitutiva) | Prova pode ser substitutiva de outra | A substitutiva tem peso 0 e, quando recebe nota, entra no lugar da prova substituída na média | Deixa explícito como a substitutiva entra no cálculo |
+| F14 (sigla) | Provas e trabalhos têm sigla | A sigla precisa ser única na disciplina e ter só letras, números e sublinhado, começando por letra (`DadoInvalidoException`) | A sigla é o nome da nota nas fórmulas de média: duas iguais ou com símbolos deixariam a fórmula ambígua |
+| F15 (editar atividade) | Ao mudar o prazo, a mesma validação do cadastro | Igual, e a edição confere todos os campos antes de mudar qualquer um | Se um campo estiver errado, nenhum outro fica alterado pela metade |
+| F16 (remover atividade) | Remove a atividade com checklist e nota | Igual, mas uma avaliação usada pela fórmula personalizada da média não pode ser removida (`FormulaInvalidaException`) | Removê-la deixaria a fórmula com uma sigla que não existe |
+| F9 (trancar) | Trancar até a data limite | Também é possível destrancar (desfazer o trancamento). É recusado se, enquanto a disciplina estava trancada, outra ocupou o horário dela (`ConflitoDeHorarioException`) | Permite corrigir um trancamento feito por engano |
 
 ## 2. Classes do modelo
 
@@ -48,7 +52,8 @@ No UML das Atividades 2 e 3, as abas apareciam só com `atualizar()` e a `Contro
 - **`FaltasController.DiaDoCalendario`** herda de `DateCell` e sobrescreve `updateItem` para desabilitar no calendário os dias sem aula (F32).
 - **`MainController`** tem um relógio que atualiza as abas a cada minuto (destaques da grade, notificações).
 - **`PainelController`** tem o botão "Ver notificações", que leva à aba de notificações.
+- **`EstudaiApp`** tem uma rede de segurança: se algum erro inesperado acontecer fora das ações das abas (por exemplo, ao selecionar uma linha de tabela), ele aparece numa caixa de alerta e o programa continua.
 
 ## 4. Testes
 
-Os testes de unidade (JUnit 5) passaram de 289 para 305. Os novos cobrem a média geométrica, a potência nas fórmulas, a regra do exame, a ordem de urgência das notificações, a igualdade de notificações e as faltas só em dia de aula. Alguns testes antigos foram ajustados às regras novas da seção 1, como a média final de quem passa no exame e as faltas registradas em dias de aula.
+Os testes de unidade (JUnit 5) passaram de 289 para 309. Os novos cobrem a média geométrica, a potência nas fórmulas, a regra do exame, a ordem de urgência das notificações, a igualdade de notificações, as faltas só em dia de aula, a edição de atividades (prazo no passado e nada alterado pela metade) e o formato das datas nas mensagens. Alguns testes antigos foram ajustados às regras novas da seção 1, como a média final de quem passa no exame e as faltas registradas em dias de aula.

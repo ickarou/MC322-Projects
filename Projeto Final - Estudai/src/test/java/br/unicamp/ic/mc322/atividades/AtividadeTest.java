@@ -75,10 +75,29 @@ class AtividadeTest {
 
     @Test
     void editaDadosBasicos() throws Exception {
-        leitura.editarDadosBasicos("Capítulo 2", PRAZO.plusDays(3), Prioridade.BAIXA);
+        LocalDate hoje = LocalDate.of(2026, 11, 20);
+        leitura.editarDadosBasicos("Capítulo 2", PRAZO.plusDays(3), Prioridade.BAIXA, hoje);
         assertEquals("Capítulo 2", leitura.getTitulo());
         assertEquals(PRAZO.plusDays(3), leitura.getPrazo());
         assertEquals(Prioridade.BAIXA, leitura.getPrioridade());
+    }
+
+    @Test
+    void mudarOPrazoParaOPassadoEhRecusado() {
+        // F15: ao mudar o prazo, vale a mesma regra do cadastro.
+        LocalDate hoje = LocalDate.of(2026, 11, 20);
+        assertThrows(PrazoInvalidoException.class,
+                () -> leitura.editarDadosBasicos("Capítulo 2", LocalDate.of(2026, 11, 10), Prioridade.BAIXA, hoje));
+        assertEquals("Capítulo 1", leitura.getTitulo());   // nada mudou
+        assertEquals(PRAZO, leitura.getPrazo());
+    }
+
+    @Test
+    void manterUmPrazoQueJaPassouContinuaPermitido() throws Exception {
+        // Corrigir só o título de uma atividade antiga não pode ser bloqueado pela regra do prazo.
+        LocalDate depoisDoPrazo = PRAZO.plusDays(10);
+        leitura.editarDadosBasicos("Capítulo 1 (revisado)", PRAZO, Prioridade.ALTA, depoisDoPrazo);
+        assertEquals("Capítulo 1 (revisado)", leitura.getTitulo());
     }
 
     // ------------------------------------------------------------------ status

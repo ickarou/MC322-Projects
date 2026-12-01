@@ -14,6 +14,7 @@ import br.unicamp.ic.mc322.persistencia.PersistivelCSV;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,9 +49,22 @@ public abstract class Atividade implements PersistivelCSV, GeradorDeNotificacoes
         aplicarDadosBasicos(titulo, prazo, prio);
     }
 
-    /** F15. O prazo precisa existir e, se a disciplina tem semestre, cair dentro dele. */
+    /**
+     * F15. O prazo precisa existir e, se a disciplina tem semestre, cair dentro dele. Se o prazo mudar,
+     * vale também a regra do cadastro: o novo prazo não pode estar no passado. Manter um prazo que já
+     * passou (por exemplo, para corrigir só o título de uma prova antiga) continua permitido.
+     */
     public void editarDadosBasicos(String titulo, LocalDate prazo, Prioridade prio)
             throws PrazoInvalidoException, DadoInvalidoException {
+        editarDadosBasicos(titulo, prazo, prio, LocalDate.now());
+    }
+
+    /** Igual ao anterior, com a data de hoje informada (útil para testes). */
+    public void editarDadosBasicos(String titulo, LocalDate prazo, Prioridade prio, LocalDate hoje)
+            throws PrazoInvalidoException, DadoInvalidoException {
+        if (prazo != null && !prazo.equals(this.prazo)) {
+            validarPrazoNovo(prazo, hoje);
+        }
         aplicarDadosBasicos(titulo, prazo, prio);
     }
 
@@ -63,7 +77,8 @@ public abstract class Atividade implements PersistivelCSV, GeradorDeNotificacoes
             throw new PrazoInvalidoException("Informe o prazo da atividade.");
         }
         if (disciplina.getSemestre() != null && !disciplina.getSemestre().contem(prazo)) {
-            throw new PrazoInvalidoException("O prazo " + prazo + " está fora das datas do semestre.");
+            throw new PrazoInvalidoException("O prazo " + prazo.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + " está fora das datas do semestre.");
         }
         this.titulo = titulo.trim();
         this.prazo = prazo;
@@ -73,7 +88,7 @@ public abstract class Atividade implements PersistivelCSV, GeradorDeNotificacoes
     /** Regra do cadastro (F14): uma atividade nova não pode ter prazo no passado. */
     public static void validarPrazoNovo(LocalDate prazo, LocalDate hoje) throws PrazoInvalidoException {
         if (prazo != null && prazo.isBefore(hoje)) {
-            throw new PrazoInvalidoException("O prazo de uma atividade nova não pode estar no passado.");
+            throw new PrazoInvalidoException("O prazo não pode estar no passado.");
         }
     }
 

@@ -451,10 +451,12 @@ public final class AtividadesController extends ControladorDeAba {
             TextField conteudoProva = Campos.texto(p.getConteudo());
             f.campo("Peso (0 a 100)", peso).campo("Conteúdo", conteudoProva);
             abrirFormulario(f, () -> {
-                if (!p.isSubstitutiva()) {
-                    p.setPeso(Campos.decimal(peso, "Peso"));
-                }
-                p.editarDadosBasicos(titulo.getText(), Campos.data(prazo, "Prazo", true), prioridade.getValue());
+                // Confere tudo antes de mudar qualquer campo: se algo estiver errado, nada fica pela metade.
+                double novoPeso = p.isSubstitutiva() ? 0 : Campos.decimal(peso, "Peso");
+                LocalDate novoPrazo = Campos.data(prazo, "Prazo", true);
+                p.conferirPeso(novoPeso);
+                p.editarDadosBasicos(titulo.getText(), novoPrazo, prioridade.getValue());
+                p.setPeso(novoPeso);
                 p.setConteudo(conteudoProva.getText());
             });
         } else if (a instanceof Trabalho tr) {
@@ -464,8 +466,11 @@ public final class AtividadesController extends ControladorDeAba {
             TextField local = Campos.texto(tr.getLocalEntrega());
             f.campo("Peso (0 a 100)", peso).campo("", emGrupo).campo("Onde entregar", local);
             abrirFormulario(f, () -> {
-                tr.setPeso(Campos.decimal(peso, "Peso"));
-                tr.editarDadosBasicos(titulo.getText(), Campos.data(prazo, "Prazo", true), prioridade.getValue());
+                double novoPeso = Campos.decimal(peso, "Peso");
+                LocalDate novoPrazo = Campos.data(prazo, "Prazo", true);
+                tr.conferirPeso(novoPeso);
+                tr.editarDadosBasicos(titulo.getText(), novoPrazo, prioridade.getValue());
+                tr.setPeso(novoPeso);
                 tr.setEmGrupo(emGrupo.isSelected());
                 tr.setLocalEntrega(local.getText());
             });
@@ -476,15 +481,10 @@ public final class AtividadesController extends ControladorDeAba {
             abrirFormulario(f, () -> {
                 int novoTotal = Campos.inteiro(total, "Total de páginas");
                 int novasLidas = Campos.inteiro(lidas, "Páginas lidas");
-                l.editarDadosBasicos(titulo.getText(), Campos.data(prazo, "Prazo", true), prioridade.getValue());
-                // A ordem importa: o total não pode ficar menor que as páginas lidas em nenhum momento.
-                if (novoTotal >= l.getPaginasLidas()) {
-                    l.setTotalPaginas(novoTotal);
-                    l.atualizarPaginasLidas(novasLidas);
-                } else {
-                    l.atualizarPaginasLidas(novasLidas);
-                    l.setTotalPaginas(novoTotal);
-                }
+                LocalDate novoPrazo = Campos.data(prazo, "Prazo", true);
+                Leitura.validarPaginas(novoTotal, novasLidas);
+                l.editarDadosBasicos(titulo.getText(), novoPrazo, prioridade.getValue());
+                l.atualizarPaginas(novoTotal, novasLidas);
             });
         }
     }

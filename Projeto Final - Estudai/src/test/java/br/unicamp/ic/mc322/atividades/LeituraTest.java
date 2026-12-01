@@ -49,6 +49,18 @@ class LeituraTest {
     }
 
     @Test
+    void atualizarPaginasTrocaOsDoisValoresJuntos() throws Exception {
+        Leitura l = new Leitura("Cap. 1", PRAZO, Prioridade.MEDIA, disciplina, 40, 30);
+        l.atualizarPaginas(20, 5);   // total menor que as lidas antigas: só funciona trocando os dois juntos
+        assertEquals(20, l.getTotalPaginas());
+        assertEquals(5, l.getPaginasLidas());
+
+        assertThrows(DadoInvalidoException.class, () -> l.atualizarPaginas(10, 11));
+        assertEquals(20, l.getTotalPaginas());   // nada mudou
+        assertEquals(5, l.getPaginasLidas());
+    }
+
+    @Test
     void atualizarComValorInvalidoMantemOValorAnterior() throws Exception {
         Leitura l = new Leitura("Cap. 1", PRAZO, Prioridade.MEDIA, disciplina, 40, 10);
         assertThrows(DadoInvalidoException.class, () -> l.atualizarPaginasLidas(-1));

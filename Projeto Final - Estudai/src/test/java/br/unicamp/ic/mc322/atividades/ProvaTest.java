@@ -142,6 +142,15 @@ class ProvaTest {
         assertThrows(DadoInvalidoException.class, () -> p1.removerItem(-1));
     }
 
+    @Test
+    void conferirPesoNaoTrocaOPeso() throws Exception {
+        novaProva("p2", 50);
+        p1.conferirPeso(50);   // 50 + 50 = 100: pode
+        assertEquals(40, p1.getPeso(), 0.001);
+        assertThrows(NotaInvalidaException.class, () -> p1.conferirPeso(51));   // passaria de 100
+        assertEquals(40, p1.getPeso(), 0.001);
+    }
+
     // ------------------------------------------------------------------ substitutiva
 
     @Test

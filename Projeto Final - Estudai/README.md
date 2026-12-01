@@ -11,7 +11,6 @@ Projeto final de MC322A (Programação Orientada a Objetos), Instituto de Comput
 | Lucas Rodrigues Mestre | 248689 | [mestre-l](https://github.com/mestre-l) |
 | Nicolas De Carvalho Martins Dos Santos | 282620 | [Nicolas2206](https://github.com/Nicolas2206) |
 
-
 ## Sobre o projeto
 
 A ideia surgiu de um problema que todo mundo do grupo tem: as informações das disciplinas ficam espalhadas entre o grupo do WhatsApp, o Classroom, o caderno e a cabeça de cada um. É assim que um prazo passa batido ou que a gente só percebe que estourou o limite de faltas quando já é tarde.
@@ -100,7 +99,7 @@ Os testes ficam em `src/test/java`, com a mesma organização de pacotes.
 | Pelo menos 2 exceções próprias | 8 exceções, todas filhas da abstrata `EstudaiException`: `PrazoInvalidoException`, `DadoInvalidoException`, `ConflitoDeHorarioException`, `NotaInvalidaException`, `AtividadeNaoEncontradaException`, `ArquivoCorrompidoException`, `ArquivoPdfInvalidoException` e `FormulaInvalidaException` |
 | Arquivos | 11 arquivos CSV (configurações, semestres, disciplinas, regras de média, horários, faltas, atividades com as notas, checklist, bônus, notificações lidas e biblioteca) e a pasta com as cópias dos PDFs. A gravação é feita em duas etapas, para um erro no meio não corromper os dados |
 | Interface gráfica | JavaFX, com abas, tabelas, formulários e alertas |
-| Testes | 305 testes de unidade com JUnit 5 |
+| Testes | 309 testes de unidade com JUnit 5 |
 
 ## Documentação
 
